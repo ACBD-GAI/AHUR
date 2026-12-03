@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ahr-config.js"></script>
+<script src="ahr-shared.js"></script>
   <style>
     :root {
       --ink: #183331;
@@ -289,7 +291,10 @@
                 <div class="field"><label for="serviceType">Service category *</label><select id="serviceType" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>Appliance Repair</option><option>Carpentry</option><option>Painting</option><option>General Home Repair</option><option>Other</option></select></div>
                 <div class="field"><label for="issueTitle">What needs repair? *</label><input id="issueTitle" required maxlength="90" placeholder="e.g. Leaking kitchen faucet"></div>
                 <div class="field full"><label for="issueDescription">Describe the problem *</label><textarea id="issueDescription" required maxlength="1500" placeholder="Tell us what happened, where the issue is, and any details that may help..."></textarea><span class="field-hint">Please do not include passwords, payment details, or other sensitive information.</span></div>
-                <div class="field full"><label for="serviceAddress">Service address *</label><input id="serviceAddress" required maxlength="250" placeholder="House no., street, barangay, city / municipality"></div>
+                <div class="field full"><label for="serviceAddress">House number and street *</label><input id="serviceAddress" required maxlength="250" placeholder="House no. and street"></div>
+                <div class="field"><label for="serviceBarangay">Barangay *</label><input id="serviceBarangay" required maxlength="120" placeholder="Barangay"></div>
+                <div class="field"><label for="serviceCity">City / municipality *</label><input id="serviceCity" required maxlength="120" placeholder="City or municipality"></div>
+                <div class="field"><label for="serviceProvince">Province *</label><input id="serviceProvince" required maxlength="120" placeholder="Province"></div>
                 <div class="field"><label for="preferredDate">Preferred date *</label><input id="preferredDate" type="date" required></div>
                 <div class="field"><label for="preferredTime">Preferred time *</label><select id="preferredTime" required><option value="">Choose a time</option><option>Morning (8:00 AM – 12:00 PM)</option><option>Afternoon (1:00 PM – 5:00 PM)</option><option>Flexible / To be discussed</option></select></div>
                 <div class="field"><label for="urgency">How urgent is it?</label><select id="urgency"><option value="Normal">Normal</option><option value="Urgent">Urgent</option></select></div>
@@ -304,7 +309,7 @@
 
       <section class="view" id="view-requests">
         <div class="welcome-row"><div><div class="eyebrow">Your service activity</div><h1>My repair requests</h1><p class="welcome-copy">Review request details and check the latest status.</p></div><button class="primary-btn" onclick="startBooking()">+ New request</button></div>
-        <div class="panel"><div class="panel-head"><div><h2>Request history</h2><p class="muted" style="font-size:11px;margin:4px 0 0">Status updates appear here.</p></div></div><div class="filter-row" id="requestFilters"><button class="filter-chip active" data-filter="All" onclick="setRequestFilter('All')">All</button><button class="filter-chip" data-filter="Pending" onclick="setRequestFilter('Pending')">Pending</button><button class="filter-chip" data-filter="Confirmed" onclick="setRequestFilter('Confirmed')">Confirmed</button><button class="filter-chip" data-filter="In Progress" onclick="setRequestFilter('In Progress')">In progress</button><button class="filter-chip" data-filter="Completed" onclick="setRequestFilter('Completed')">Completed</button><button class="filter-chip" data-filter="Cancelled" onclick="setRequestFilter('Cancelled')">Cancelled</button></div><div id="allRequests" class="request-list" style="margin-top:16px"><div class="empty-state">Sign in to view your requests.</div></div></div>
+        <div class="panel"><div class="panel-head"><div><h2>Request history</h2><p class="muted" style="font-size:11px;margin:4px 0 0">Status updates appear here.</p></div></div><div class="filter-row" id="requestFilters"><button class="filter-chip active" data-filter="All" onclick="setRequestFilter('All')">All</button><button class="filter-chip" data-filter="Pending" onclick="setRequestFilter('Pending')">Pending</button><button class="filter-chip" data-filter="Scheduled" onclick="setRequestFilter('Scheduled')">Scheduled</button><button class="filter-chip" data-filter="In Progress" onclick="setRequestFilter('In Progress')">In progress</button><button class="filter-chip" data-filter="Completed" onclick="setRequestFilter('Completed')">Completed</button><button class="filter-chip" data-filter="Cancelled" onclick="setRequestFilter('Cancelled')">Cancelled</button></div><div id="allRequests" class="request-list" style="margin-top:16px"><div class="empty-state">Sign in to view your requests.</div></div></div>
       </section>
 
       <section class="view" id="view-profile">
@@ -364,10 +369,10 @@
      * Apps Script is used for email OTP delivery and verification.
      ***************************************************************/
     const APP_CONFIG = {
-      supabaseUrl: "",       // Example: https://YOUR_PROJECT.supabase.co
-      supabaseAnonKey: "",   // Supabase publishable / anon key (never service_role)
-      appsScriptUrl: "",     // Deployed Apps Script Web App /exec URL
-      demoOtp: "123456"      // Demo only. Replace with real OTP endpoint before launch.
+      supabaseUrl: window.AHUR_CONFIG.supabaseUrl,
+      supabaseAnonKey: window.AHUR_CONFIG.supabaseAnonKey,
+      appsScriptUrl: window.AHUR_CONFIG.appsScriptUrl,
+      demoOtp: "123456"
     };
 
     const USE_DEMO_MODE = !(APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && APP_CONFIG.appsScriptUrl);
@@ -689,7 +694,7 @@
       container.innerHTML = filtered.length ? filtered.map(r => `
         <article class="request-card">
           <div class="request-card-top"><div><h3>${escapeHtml(r.issue_title || r.service_type)}</h3><p>${escapeHtml(r.service_type)} · Request #${escapeHtml(String(r.id).slice(-8))}</p></div><span class="status ${statusClass(r.status)}">${escapeHtml(r.status || "Pending")}</span></div>
-          <div class="request-meta"><span>▦ ${formatDate(r.created_at)}</span><span>◷ Preferred: ${formatDate(r.preferred_date)}</span><span>⚑ ${escapeHtml(r.urgency || "Normal")}</span></div>
+          <div class="request-meta"><span>▦ ${formatDate(r.created_at)}</span><span>◷ ${r.has_confirmed_appointment ? "Appointment" : "Preferred"}: ${formatDate(r.preferred_date)} · ${escapeHtml(r.preferred_time || "") }</span><span>⚑ ${escapeHtml(r.urgency || "Normal")}</span></div>
           <div class="request-meta"><span>⌖ ${escapeHtml(r.service_address || "Address not set")}</span></div>
           <div class="request-card-actions">${r.status === "Pending" ? `<button class="danger-btn small-btn" onclick="cancelRequest('${escapeHtml(r.id)}')">Cancel request</button>` : ""}<button class="secondary-btn small-btn" onclick="showRequestDetails('${escapeHtml(r.id)}')">View details</button></div>
         </article>`).join("") : '<div class="empty-state"><div class="empty-icon">⌂</div><strong>No matching requests</strong><br>Try another status filter or submit a new request.</div>';
@@ -703,6 +708,12 @@
       const requests = await getRequests();
       const r = requests.find(x => String(x.id) === String(id));
       if (!r) return toast("Request not found.", "error");
+      if(live() && r.raw_status==='awaiting_customer_confirmation'){
+        const confirmed=confirm('The technician submitted a completion report. Press OK if the repair is complete and satisfactory. Press Cancel if the work needs follow-up.');
+        let note='';if(!confirmed)note=prompt('Please describe what still needs attention:')||'Customer requested follow-up.';
+        const {error:confirmErr}=await c().rpc('customer_confirm_completion',{p_request_id:r.id,p_confirmed:confirmed,p_note:note});if(confirmErr)throw confirmErr;
+        toast(confirmed?'Repair marked completed. Thank you!':'Your follow-up request was sent to the service team.');await renderAllRequests();return;
+      }
       alert(`REQUEST DETAILS\n\n${r.issue_title}\nService: ${r.service_type}\nStatus: ${r.status}\nDescription: ${r.description}\nAddress: ${r.service_address}\nPreferred: ${formatDate(r.preferred_date)} · ${r.preferred_time}\nUrgency: ${r.urgency}`);
     }
     async function cancelRequest(id) {
@@ -765,5 +776,258 @@
     // Close authentication dialog when clicking its dimmed backdrop.
     document.getElementById("authOverlay").addEventListener("click", e => { if (e.target.id === "authOverlay") closeAuth(); });
   </script>
+<script>
+/* LIVE CUSTOMER CONNECTOR — replaces demo data calls when Supabase is configured. */
+(function(){
+  const live = () => Boolean(window.AHUR?.isConfigured && supabaseClient);
+  const c = () => supabaseClient;
+  const dbStatus = s => AHUR.labelToStatus(s);
+  const uiStatus = s => AHUR.statusToLabel(s);
+  const timeSlot = value => {
+    const v = String(value || '').toLowerCase();
+    if (v.includes('morning')) return 'morning';
+    if (v.includes('afternoon')) return 'afternoon';
+    if (v.includes('evening')) return 'evening';
+    return 'anytime';
+  };
+  async function loadCustomerProfile(user){
+    const profile = await AHUR.getProfile(user.id);
+    const roles = await AHUR.getRoles(user.id);
+    if (roles.length) {
+      const target = roles.includes('technician') ? AHUR.config.technicianPortalUrl : AHUR.config.adminPortalUrl;
+      await c().auth.signOut();
+      throw new Error('This is a staff account. Please use the ' + (roles.includes('technician') ? 'Technician Portal' : 'Admin Portal') + '.');
+    }
+    if (profile?.account_status === 'suspended') { await c().auth.signOut(); throw new Error('This account is suspended. Please contact the service administrator.'); }
+    currentUser = { id:user.id, name:profile?.full_name || user.user_metadata?.full_name || user.email,
+      contact_no:profile?.contact_no || '', birth_date:profile?.birth_date || '', email:user.email };
+    updateAuthUI();
+    await loadServiceOptions();
+  }
+  async function loadServiceOptions(){
+    if (!live()) return;
+    const select = document.getElementById('serviceType');
+    if (!select) return;
+    const {data,error} = await c().from('services').select('id,name').eq('is_active',true).order('display_order').order('name');
+    if (error) throw error;
+    if (!data?.length) return;
+    const current = select.value;
+    select.innerHTML = '<option value="">Choose a service</option>' + data.map(x=>`<option value="${escapeHtml(x.name)}">${escapeHtml(x.name)}</option>`).join('');
+    if (data.some(x=>x.name===current)) select.value=current;
+  }
+  window.appsScriptOtp = async function(action,payload){
+    if (!live()) return {ok:true,demo:true};
+    return AHUR.post(action,payload);
+  };
+  window.beginRegistration = async function(event){
+    event.preventDefault();
+    const name=document.getElementById('regName').value.trim();
+    const contact=document.getElementById('regContact').value.trim();
+    const birthDate=document.getElementById('regBirthDate').value;
+    const email=document.getElementById('regEmail').value.trim().toLowerCase();
+    const password=document.getElementById('regPassword').value;
+    const confirmPassword=document.getElementById('regConfirmPassword').value;
+    if(!name||!contact||!birthDate||!email||!password||!confirmPassword)return toast('Please complete all registration fields.','error');
+    if(new Date(birthDate+'T00:00:00')>new Date())return toast('Birth date cannot be in the future.','error');
+    if(password.length<8)return toast('Password must be at least 8 characters.','error');
+    if(password!==confirmPassword)return toast('Password and confirm password do not match.','error');
+    pendingRegistration={name,contact_no:contact,birth_date:birthDate,email,password};
+    setBusy('registerSubmit',true,'Sending confirmation…');
+    try{
+      await appsScriptOtp('sendOtp',{email,name});
+      document.getElementById('authMain').style.display='none';
+      document.getElementById('otpPanel').style.display='block';
+      document.getElementById('otpEmailLabel').textContent=email;
+      document.getElementById('otpHint').textContent=live()?'A 6-digit code was sent to your email. It expires in 10 minutes.':'DEMO ONLY: enter 123456 to continue. No real email is sent.';
+      document.getElementById('otpInput').value='';document.getElementById('otpInput').focus();
+    }catch(err){toast(err.message||'Unable to send confirmation code.','error');}
+    finally{setBusy('registerSubmit',false);}
+  };
+  window.verifyRegistrationOtp = async function(event){
+    event.preventDefault();
+    if(!pendingRegistration)return toast('Your registration details have expired. Please register again.','error');
+    const otp=document.getElementById('otpInput').value.trim();
+    if(!/^\d{6}$/.test(otp))return toast('Enter the 6-digit confirmation code.','error');
+    setBusy('verifyOtpBtn',true,'Verifying…');
+    try{
+      if(!live()){
+        if(otp!==APP_CONFIG.demoOtp)throw new Error('Incorrect demo OTP. Use 123456.');
+        const profiles=JSON.parse(localStorage.getItem('ahur_demo_users')||'{}');
+        if(profiles[pendingRegistration.email])throw new Error('An account with this email already exists. Please sign in.');
+        profiles[pendingRegistration.email]={name:pendingRegistration.name,contact_no:pendingRegistration.contact_no,birth_date:pendingRegistration.birth_date,email:pendingRegistration.email};
+        localStorage.setItem('ahur_demo_users',JSON.stringify(profiles));
+        currentUser={...profiles[pendingRegistration.email],id:'demo-'+pendingRegistration.email};
+      }else{
+        const verified=await appsScriptOtp('verifyOtp',{email:pendingRegistration.email,otp});
+        if(!verified.verificationToken)throw new Error('Email verification did not return a verification token.');
+        await appsScriptOtp('createCustomer',{email:pendingRegistration.email,password:pendingRegistration.password,
+          fullName:pendingRegistration.name,contactNo:pendingRegistration.contact_no,birthDate:pendingRegistration.birth_date,
+          verificationToken:verified.verificationToken});
+        const {data,error}=await c().auth.signInWithPassword({email:pendingRegistration.email,password:pendingRegistration.password});
+        if(error)throw error;
+        const p=await AHUR.getProfile(data.user.id);
+        currentUser={id:data.user.id,name:p?.full_name||pendingRegistration.name,contact_no:p?.contact_no||pendingRegistration.contact_no,
+          birth_date:p?.birth_date||pendingRegistration.birth_date,email:pendingRegistration.email};
+      }
+      pendingRegistration=null;document.getElementById('registerForm').reset();
+      document.getElementById('authOverlay').classList.remove('show');updateAuthUI();
+      if(live())await loadServiceOptions();
+      toast('Email confirmed. Your account is ready.');showView('home');
+    }catch(err){toast(err.message||'Could not verify your email.','error');}
+    finally{setBusy('verifyOtpBtn',false);}
+  };
+  window.login = async function(event){
+    event.preventDefault();
+    const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+    const password=document.getElementById('loginPassword').value;
+    setBusy('loginSubmit',true,'Signing in…');
+    try{
+      if(!live()){
+        const profiles=JSON.parse(localStorage.getItem('ahur_demo_users')||'{}');
+        const profile=profiles[email];if(!profile)throw new Error('No demo account found for this email. Register first.');
+        currentUser={...profile,id:'demo-'+email};
+      }else{
+        const {data,error}=await c().auth.signInWithPassword({email,password});if(error)throw error;
+        const roles=await AHUR.getRoles(data.user.id);
+        if(roles.length){await c().auth.signOut();throw new Error(roles.includes('technician')?'Please sign in through the Technician Portal.':'Please sign in through the Admin Portal.');}
+        const p=await AHUR.getProfile(data.user.id);
+        if(p?.account_status==='suspended'){await c().auth.signOut();throw new Error('This account is suspended. Please contact the administrator.');}
+        currentUser={id:data.user.id,name:p?.full_name||data.user.user_metadata?.full_name||email,
+          contact_no:p?.contact_no||'',birth_date:p?.birth_date||'',email};
+        await loadServiceOptions();
+      }
+      document.getElementById('loginForm').reset();closeAuth();updateAuthUI();showView('home');
+      toast(live()?'Signed in successfully.':'Demo sign-in successful. Password verification is disabled in demo mode.');
+    }catch(err){toast(err.message||'Sign-in failed.','error');}
+    finally{setBusy('loginSubmit',false);}
+  };
+  window.getRequests = async function(){
+    if(!currentUser)return [];
+    if(!live())return demoRequests.filter(r=>r.customer_email===currentUser.email).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    const {data,error}=await c().from('service_requests').select('*,service:services(name,category:service_categories(name)),appointment:job_appointments(starts_at,ends_at,status)').eq('customer_id',currentUser.id).order('created_at',{ascending:false});
+    if(error)throw error;
+    return (data||[]).map(r=>{const ap=(r.appointment||[]).filter(x=>['scheduled','confirmed'].includes(x.status)).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+      const apStart=ap?new Date(ap.starts_at):null;
+      return {...r,service_type:r.service?.name||'Home repair',description:r.issue_description,
+      service_address:[r.address_line,r.barangay,r.city_municipality,r.province].filter(Boolean).join(', '),
+      preferred_date:apStart?apStart.toLocaleDateString('en-CA',{timeZone:'Asia/Manila'}):r.preferred_date,
+      preferred_time:apStart?apStart.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Manila'}):({morning:'Morning',afternoon:'Afternoon',evening:'Evening',anytime:'Flexible'})[r.preferred_time_slot]||'To be discussed',
+      has_confirmed_appointment:!!ap,urgency:r.urgency==='urgent'?'Urgent':'Normal',status:r.status==='submitted'?'Pending':uiStatus(r.status),raw_status:r.status,display_no:AHUR.requestNo(r)};
+    });
+  };
+  window.submitBooking = async function(event){
+    event.preventDefault();
+    if(!currentUser)return openAuth('login');
+    const payload={serviceName:document.getElementById('serviceType').value,issueTitle:document.getElementById('issueTitle').value.trim(),
+      description:document.getElementById('issueDescription').value.trim(),address:document.getElementById('serviceAddress').value.trim(),
+      barangay:document.getElementById('serviceBarangay')?.value.trim()||'',city:document.getElementById('serviceCity')?.value.trim()||'',
+      province:document.getElementById('serviceProvince')?.value.trim()||'',date:document.getElementById('preferredDate').value,
+      time:document.getElementById('preferredTime').value,urgency:document.getElementById('urgency').value.toLowerCase(),
+      contact:document.getElementById('contactNumber').value.trim()};
+    if(!Object.values(payload).every(v=>String(v).trim()))return toast('Please complete all required repair details and location fields.','error');
+    if(payload.date<new Date().toLocaleDateString('en-CA'))return toast('Preferred date cannot be in the past.','error');
+    const button=document.getElementById('bookingSubmit');button.disabled=true;button.textContent='Submitting…';
+    try{
+      if(!live()){
+        demoRequests.unshift({id:'AHUR-'+Date.now().toString().slice(-8),service_type:payload.serviceName,issue_title:payload.issueTitle,
+          description:payload.description,service_address:[payload.address,payload.barangay,payload.city,payload.province].join(', '),
+          preferred_date:payload.date,preferred_time:payload.time,urgency:payload.urgency,contact_no:payload.contact,
+          customer_email:currentUser.email,status:'Pending',created_at:new Date().toISOString()});
+        localStorage.setItem('ahur_demo_requests',JSON.stringify(demoRequests));
+      }else{
+        const {data:service,error:serviceErr}=await c().from('services').select('id').eq('name',payload.serviceName).eq('is_active',true).maybeSingle();
+        if(serviceErr)throw serviceErr;if(!service)throw new Error('This service is unavailable. Please refresh and select another service.');
+        const {error}=await c().from('service_requests').insert({customer_id:currentUser.id,service_id:service.id,
+          issue_title:payload.issueTitle,issue_description:payload.description,urgency:payload.urgency==='urgent'?'urgent':'normal',
+          address_line:payload.address,barangay:payload.barangay,city_municipality:payload.city,province:payload.province,
+          preferred_date:payload.date,preferred_time_slot:timeSlot(payload.time),status:'submitted'});
+        if(error)throw error;
+        await c().from('profiles').update({contact_no:payload.contact}).eq('id',currentUser.id);
+      }
+      document.getElementById('bookingForm').reset();toast('Your repair request has been submitted.');showView('requests');
+    }catch(err){toast(err.message||'Could not submit your request.','error');}
+    finally{button.disabled=false;button.innerHTML='Submit request <span>↗</span>';}
+  };
+  window.cancelRequest = async function(id){
+    if(!confirm('Cancel this pending repair request?'))return;
+    try{
+      if(!live()){
+        const item=demoRequests.find(r=>String(r.id)===String(id)&&r.customer_email===currentUser.email);if(item)item.status='Cancelled';
+        localStorage.setItem('ahur_demo_requests',JSON.stringify(demoRequests));
+      }else{
+        const {error}=await c().rpc('customer_cancel_request',{p_request_id:id,p_reason:'Cancelled by customer'});if(error)throw error;
+      }
+      toast('Request cancelled.');await renderAllRequests();
+    }catch(err){toast(err.message||'Could not cancel your request.','error');}
+  };
+  window.saveProfile = async function(event){
+    event.preventDefault();if(!currentUser)return;
+    const contact=document.getElementById('profileContact').value.trim();const birth=document.getElementById('profileBirthDate').value;
+    try{
+      if(!live()){
+        const users=JSON.parse(localStorage.getItem('ahur_demo_users')||'{}');if(users[currentUser.email]){users[currentUser.email].contact_no=contact;users[currentUser.email].birth_date=birth;localStorage.setItem('ahur_demo_users',JSON.stringify(users));}
+      }else{
+        const [p,priv]=await Promise.all([
+          c().from('profiles').update({contact_no:contact}).eq('id',currentUser.id),
+          c().from('profile_private').update({birth_date:birth||null}).eq('user_id',currentUser.id)
+        ]);if(p.error)throw p.error;if(priv.error)throw priv.error;
+      }
+      currentUser.contact_no=contact;currentUser.birth_date=birth;toast('Profile updated.');
+    }catch(err){toast(err.message||'Could not update profile.','error');}
+  };
+  window.showRequestDetails = async function(id){
+    try{
+      const rows=await getRequests();const r=rows.find(x=>String(x.id)===String(id));if(!r)return toast('Request not found.','error');
+      let quoteText='No quotation has been sent yet.';
+      if(live()){
+        const {data:q,error}=await c().from('quotes').select('id,total_amount,notes,valid_until,status,created_at').eq('request_id',r.id).order('version',{ascending:false}).limit(1).maybeSingle();
+        if(error)throw error;
+        if(q){quoteText=`Quotation: ₱${Number(q.total_amount).toLocaleString('en-PH',{minimumFractionDigits:2})}\nStatus: ${q.status}\nNotes: ${q.notes||'—'}\nValid until: ${q.valid_until||'Not specified'}`;
+          if(q.status==='sent'){
+            if(confirm(quoteText+'\n\nPress OK to APPROVE this quotation. Press Cancel to choose whether to decline it.')){
+              const {error:respErr}=await c().rpc('customer_respond_to_quote',{p_quote_id:q.id,p_approved:true,p_note:'Approved by customer'});if(respErr)throw respErr;toast('Quotation approved.');await renderAllRequests();return;
+            }else if(confirm('Do you want to DECLINE this quotation?')){
+              const note=prompt('Optional reason for declining:')||'';const {error:respErr}=await c().rpc('customer_respond_to_quote',{p_quote_id:q.id,p_approved:false,p_note:note});if(respErr)throw respErr;toast('Quotation response sent.');await renderAllRequests();return;
+            }
+          }
+        }
+      }
+      if(live() && r.raw_status==='awaiting_customer_confirmation'){
+        const confirmed=confirm('The technician submitted a completion report. Press OK if the repair is complete and satisfactory. Press Cancel if the work needs follow-up.');
+        let note='';if(!confirmed)note=prompt('Please describe what still needs attention:')||'Customer requested follow-up.';
+        const {error:confirmErr}=await c().rpc('customer_confirm_completion',{p_request_id:r.id,p_confirmed:confirmed,p_note:note});if(confirmErr)throw confirmErr;
+        toast(confirmed?'Repair marked completed. Thank you!':'Your follow-up request was sent to the service team.');await renderAllRequests();return;
+      }
+      alert(`REQUEST DETAILS\n\n${r.issue_title}\nService: ${r.service_type}\nStatus: ${r.status}\nDescription: ${r.description}\nAddress: ${r.service_address}\nPreferred: ${formatDate(r.preferred_date)} · ${r.preferred_time}\nUrgency: ${r.urgency}\n\n${quoteText}`);
+    }catch(err){toast(err.message||'Could not load request details.','error');}
+  };
+  window.refreshHome = async function(){
+    const recent=document.getElementById('recentRequests');if(!currentUser){recent.innerHTML='<div class="empty-state">Sign in to submit and track repair requests.</div>';return;}
+    try{const rows=await getRequests();document.getElementById('statTotal').textContent=rows.length;document.getElementById('statProgress').textContent=rows.filter(r=>['Scheduled','Assigned','Accepted','En Route','Arrived','In Progress','Waiting for Parts'].includes(r.status)).length;document.getElementById('statCompleted').textContent=rows.filter(r=>r.status==='Completed').length;recent.innerHTML=rows.length?rows.slice(0,3).map(requestRow).join(''):'<div class="empty-state"><strong>No repair requests yet</strong><br>Your first request will show here.</div>';}catch(e){toast(e.message||'Could not refresh requests.','error');}
+  };
+  window.logout = async function(){
+    try{if(live())await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}
+    catch(err){toast(err.message||'Could not sign out.','error');}
+  };
+  window.initializeApp = async function(){
+    if(!live())return;
+    try{
+      const {data:{session}}=await c().auth.getSession();
+      if(session?.user)await loadCustomerProfile(session.user);
+      else await loadServiceOptions();
+      c().auth.onAuthStateChange(async(event,sessionNow)=>{
+        if(event==='SIGNED_OUT'||!sessionNow){currentUser=null;updateAuthUI();}
+      });
+    }catch(err){toast(err.message||'Could not restore your session.','error');}
+  };
+  // Live/demo banner and catalogue initialization.
+  if(live()){
+    const b=document.getElementById('demoBanner');if(b)b.classList.remove('show');
+    window.initializeApp();
+    loadServiceOptions().catch(e=>toast(e.message,'error'));
+  }
+})();
+</script>
+
 </body>
 </html>
