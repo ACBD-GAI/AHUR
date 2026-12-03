@@ -372,14 +372,12 @@
       supabaseUrl: window.AHUR_CONFIG.supabaseUrl,
       supabaseAnonKey: window.AHUR_CONFIG.supabaseAnonKey,
       appsScriptUrl: window.AHUR_CONFIG.appsScriptProxyUrl || "/api/ahur",
-      demoOtp: "123456"
     };
 
-    const USE_DEMO_MODE = !(APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && APP_CONFIG.appsScriptUrl);
-    let supabaseClient = null;
-    if (!USE_DEMO_MODE && window.supabase?.createClient) {
-      supabaseClient = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
-    }
+    // Production-only build: never accept a fixed demo OTP or save fake accounts in localStorage.
+    const USE_DEMO_MODE = false;
+    let supabaseClient = window.AHUR?.client || null;
+    if (!supabaseClient) console.error("AHUR: shared Supabase client did not initialize. Check ahr-config.js and ahr-shared.js.");
 
     const SERVICE_DESCRIPTIONS = {
       "Plumbing": "Leaks, clogged drains, faucets and pipe concerns.",
@@ -512,7 +510,7 @@
         document.getElementById("authMain").style.display = "none";
         document.getElementById("otpPanel").style.display = "block";
         document.getElementById("otpEmailLabel").textContent = email;
-        document.getElementById("otpHint").textContent = USE_DEMO_MODE ? "DEMO ONLY: enter 123456 to continue. A real OTP email is not being sent yet." : "The code is valid for a limited time. Do not share it with anyone.";
+        document.getElementById("otpHint").textContent = USE_DEMO_MODE ? "Live email verification is required to finish registration." : "The code is valid for a limited time. Do not share it with anyone.";
         document.getElementById("otpInput").value = "";
         document.getElementById("otpInput").focus();
       } catch (err) {
@@ -527,7 +525,7 @@
       setBusy("verifyOtpBtn", true, "Verifying…");
       try {
         if (USE_DEMO_MODE) {
-          if (otp !== APP_CONFIG.demoOtp) throw new Error("Incorrect demo OTP. Use 123456.");
+          if (otp !== APP_CONFIG.demoOtp) throw new Error("Demo registration is disabled. Refresh the live website and request a real email code.");
         } else {
           await appsScriptOtp("verifyOtp", { email:pendingRegistration.email, otp });
         }
@@ -574,7 +572,7 @@
       if (!pendingRegistration) return toast("Please start registration again.", "error");
       try {
         await appsScriptOtp("sendOtp", { email:pendingRegistration.email, name:pendingRegistration.name });
-        toast(USE_DEMO_MODE ? "Demo code: 123456" : "A new confirmation code was requested.");
+        toast("A new confirmation code was requested.");
       } catch (err) { toast(err.message || "Could not resend the code.", "error"); }
     }
 
@@ -781,7 +779,18 @@
 <script>
 /* LIVE CUSTOMER CONNECTOR — replaces demo data calls when Supabase is configured. */
 (function(){
-  const live = () => Boolean(window.AHUR?.isConfigured && supabaseClient);
+  const live = () => {
+    if (!window.AHUR_CONFIG?.supabaseUrl || !window.AHUR_CONFIG?.supabaseAnonKey) {
+      throw new Error('Supabase browser configuration did not load. Check that ahr-config.js is in the repository root.');
+    }
+    if (!window.AHUR?.isConfigured || !window.AHUR?.client || !supabaseClient) {
+      throw new Error('The Supabase connection did not initialize. Check that the Supabase JavaScript library and ahr-shared.js loaded, then refresh the page.');
+    }
+    if (!APP_CONFIG.appsScriptUrl) {
+      throw new Error('The Apps Script API route is not configured.');
+    }
+    return true;
+  };
   const c = () => supabaseClient;
   const dbStatus = s => AHUR.labelToStatus(s);
   const uiStatus = s => AHUR.statusToLabel(s);
@@ -818,11 +827,12 @@
     if (data.some(x=>x.name===current)) select.value=current;
   }
   window.appsScriptOtp = async function(action,payload){
-    if (!live()) return {ok:true,demo:true};
+    live();
     return AHUR.post(action,payload);
   };
   window.beginRegistration = async function(event){
     event.preventDefault();
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
     const name=document.getElementById('regName').value.trim();
     const contact=document.getElementById('regContact').value.trim();
     const birthDate=document.getElementById('regBirthDate').value;
@@ -840,20 +850,21 @@
       document.getElementById('authMain').style.display='none';
       document.getElementById('otpPanel').style.display='block';
       document.getElementById('otpEmailLabel').textContent=email;
-      document.getElementById('otpHint').textContent=live()?'A 6-digit code was sent to your email. It expires in 10 minutes.':'DEMO ONLY: enter 123456 to continue. No real email is sent.';
+      document.getElementById('otpHint').textContent=live()?'A 6-digit code was sent to your email. It expires in 10 minutes.':'Live email verification is required to finish registration.';
       document.getElementById('otpInput').value='';document.getElementById('otpInput').focus();
     }catch(err){toast(err.message||'Unable to send confirmation code.','error');}
     finally{setBusy('registerSubmit',false);}
   };
   window.verifyRegistrationOtp = async function(event){
     event.preventDefault();
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
     if(!pendingRegistration)return toast('Your registration details have expired. Please register again.','error');
     const otp=document.getElementById('otpInput').value.trim();
     if(!/^\d{6}$/.test(otp))return toast('Enter the 6-digit confirmation code.','error');
     setBusy('verifyOtpBtn',true,'Verifying…');
     try{
       if(!live()){
-        if(otp!==APP_CONFIG.demoOtp)throw new Error('Incorrect demo OTP. Use 123456.');
+        if(otp!==APP_CONFIG.demoOtp)throw new Error('Demo registration is disabled. Refresh the live website and request a real email code.');
         const profiles=JSON.parse(localStorage.getItem('ahur_demo_users')||'{}');
         if(profiles[pendingRegistration.email])throw new Error('An account with this email already exists. Please sign in.');
         profiles[pendingRegistration.email]={name:pendingRegistration.name,contact_no:pendingRegistration.contact_no,birth_date:pendingRegistration.birth_date,email:pendingRegistration.email};
@@ -880,6 +891,7 @@
   };
   window.login = async function(event){
     event.preventDefault();
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
     const email=document.getElementById('loginEmail').value.trim().toLowerCase();
     const password=document.getElementById('loginPassword').value;
     setBusy('loginSubmit',true,'Signing in…');
@@ -905,6 +917,7 @@
   };
   window.getRequests = async function(){
     if(!currentUser)return [];
+    live();
     if(!live())return demoRequests.filter(r=>r.customer_email===currentUser.email).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
     const {data,error}=await c().from('service_requests').select('*,service:services(name,category:service_categories(name)),appointment:job_appointments(starts_at,ends_at,status)').eq('customer_id',currentUser.id).order('created_at',{ascending:false});
     if(error)throw error;
@@ -919,6 +932,7 @@
   };
   window.submitBooking = async function(event){
     event.preventDefault();
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
     if(!currentUser)return openAuth('login');
     const payload={serviceName:document.getElementById('serviceType').value,issueTitle:document.getElementById('issueTitle').value.trim(),
       description:document.getElementById('issueDescription').value.trim(),address:document.getElementById('serviceAddress').value.trim(),
@@ -951,6 +965,7 @@
     finally{button.disabled=false;button.innerHTML='Submit request <span>↗</span>';}
   };
   window.cancelRequest = async function(id){
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
     if(!confirm('Cancel this pending repair request?'))return;
     try{
       if(!live()){
@@ -963,7 +978,9 @@
     }catch(err){toast(err.message||'Could not cancel your request.','error');}
   };
   window.saveProfile = async function(event){
-    event.preventDefault();if(!currentUser)return;
+    event.preventDefault();
+    try { live(); } catch(err) { return toast(err.message || 'Live services are unavailable.', 'error'); }
+    if(!currentUser)return;
     const contact=document.getElementById('profileContact').value.trim();const birth=document.getElementById('profileBirthDate').value;
     try{
       if(!live()){
@@ -1022,11 +1039,15 @@
       });
     }catch(err){toast(err.message||'Could not restore your session.','error');}
   };
-  // Live/demo banner and catalogue initialization.
-  if(live()){
+  // Production-only initialization. A missing backend is shown as an error, never as Demo Mode.
+  try {
+    live();
     const b=document.getElementById('demoBanner');if(b)b.classList.remove('show');
-    window.initializeApp();
+    window.initializeApp().catch(e=>toast(e.message||'Could not initialize the customer portal.','error'));
     loadServiceOptions().catch(e=>toast(e.message,'error'));
+  } catch (e) {
+    console.error('AHUR live connection check failed:', e);
+    toast(e.message || 'The live backend is not available. Please refresh later.', 'error');
   }
 })();
 </script>
