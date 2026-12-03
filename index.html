@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#142d2b" />
+  <title>Arman's Home Utility Repair</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --ink: #183331;
+      --ink-soft: #49615d;
+      --muted: #82918c;
+      --cream: #f6f7f2;
+      --paper: #ffffff;
+      --line: #e7ece6;
+      --green: #1e7565;
+      --green-dark: #142d2b;
+      --green-pale: #eaf4ef;
+      --lime: #d8ef9a;
+      --orange: #ef9c5b;
+      --orange-pale: #fff3e8;
+      --red: #c85e54;
+      --shadow: 0 18px 50px rgba(24, 51, 49, .08);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--cream); color: var(--ink); font-family: 'DM Sans', sans-serif; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      height: 78px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5.4%; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; background: var(--green-dark); color: var(--lime); border-radius: 14px; }
+    .brand-name { font: 800 15px/1.1 'Manrope', sans-serif; letter-spacing: -.35px; }
+    .brand-sub { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; margin-top: 5px; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .text-btn { background: none; border: 0; color: var(--ink-soft); font-weight: 700; padding: 11px 14px; }
+    .primary-btn, .secondary-btn, .dark-btn, .danger-btn {
+      border: 0; border-radius: 12px; padding: 12px 17px; font-weight: 700; transition: .18s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    }
+    .primary-btn { background: var(--green); color: white; box-shadow: 0 7px 16px rgba(30,117,101,.16); }
+    .primary-btn:hover { background: #165f52; transform: translateY(-1px); }
+    .secondary-btn { background: var(--green-pale); color: var(--green-dark); }
+    .secondary-btn:hover { background: #dcece3; }
+    .dark-btn { background: var(--green-dark); color: white; }
+    .danger-btn { background: #fff0ee; color: var(--red); }
+    .small-btn { padding: 8px 11px; font-size: 12px; border-radius: 9px; }
+    .main-wrap { max-width: 1420px; margin: 0 auto; padding: 34px 5.4% 70px; }
+    .welcome-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; letter-spacing: 1.8px; font-size: 10px; font-weight: 800; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+    h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -1.6px; margin: 8px 0 9px; }
+    h2 { font-size: 21px; letter-spacing: -.7px; margin-bottom: 5px; }
+    h3 { font-size: 15px; letter-spacing: -.3px; margin-bottom: 6px; }
+    .muted { color: var(--muted); }
+    .welcome-copy { color: var(--muted); margin-bottom: 0; font-size: 14px; }
+    .hero {
+      position: relative; overflow: hidden; background: var(--green-dark); color: white; border-radius: 28px;
+      min-height: 270px; padding: 38px 42px; display: flex; align-items: center; justify-content: space-between; gap: 28px;
+      box-shadow: var(--shadow); margin-bottom: 28px;
+    }
+    .hero:before { content: ''; position: absolute; width: 370px; height: 370px; border: 1px solid rgba(216,239,154,.17); border-radius: 50%; right: 5%; top: -170px; }
+    .hero:after { content: ''; position: absolute; width: 270px; height: 270px; border: 1px solid rgba(216,239,154,.13); border-radius: 50%; right: 10%; top: -120px; }
+    .hero-content { max-width: 570px; position: relative; z-index: 1; }
+    .hero .eyebrow { color: var(--lime); }
+    .hero h1 { font-size: clamp(31px, 3.5vw, 47px); max-width: 570px; margin: 12px 0; }
+    .hero p { color: #c1d0ca; max-width: 475px; line-height: 1.65; font-size: 14px; margin-bottom: 22px; }
+    .hero-art { width: 245px; height: 205px; position: relative; z-index: 1; display: grid; place-items: center; flex: 0 0 auto; }
+    .tool-circle { width: 182px; height: 182px; border-radius: 50%; background: var(--lime); color: var(--green-dark); display: grid; place-items: center; transform: rotate(-8deg); box-shadow: 0 18px 40px rgba(0,0,0,.17); }
+    .tool-circle svg { width: 92px; height: 92px; }
+    .floating-tag { position: absolute; right: -2px; bottom: 13px; background: white; color: var(--ink); border-radius: 12px; padding: 11px 14px; font-size: 11px; font-weight: 800; box-shadow: var(--shadow); }
+    .floating-tag span { display: block; color: var(--green); font-size: 9px; margin-top: 3px; letter-spacing: .6px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin: 30px 0 15px; }
+    .section-head p { margin: 0; font-size: 12px; color: var(--muted); }
+    .service-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+    .service-card { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 20px; text-align: left; min-height: 156px; transition: .2s; width: 100%; color: var(--ink); }
+    .service-card:hover { border-color: #b9d6c9; box-shadow: 0 12px 28px rgba(24,51,49,.07); transform: translateY(-2px); }
+    .service-icon { width: 43px; height: 43px; display: grid; place-items: center; background: var(--green-pale); color: var(--green); border-radius: 13px; margin-bottom: 14px; }
+    .service-icon svg { width: 21px; height: 21px; }
+    .service-card p { color: var(--muted); font-size: 12px; line-height: 1.5; margin-bottom: 0; }
+    .service-arrow { float: right; color: #9aa9a1; font-size: 18px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(270px,.85fr); gap: 18px; margin-top: 25px; }
+    .panel { background: white; border: 1px solid var(--line); border-radius: 20px; padding: 22px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 17px; }
+    .panel-head h2 { margin: 0; }
+    .request-list { display: grid; gap: 10px; }
+    .request-item { display: flex; align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: 14px; padding: 13px; }
+    .request-item .service-icon { flex: 0 0 40px; width: 40px; height: 40px; margin: 0; }
+    .request-info { min-width: 0; flex: 1; }
+    .request-info strong { display: block; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+    .request-info small { display: block; color: var(--muted); margin-top: 4px; font-size: 11px; }
+    .status { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 6px 9px; font-size: 10px; font-weight: 800; white-space: nowrap; background: #fff4e9; color: #a96323; }
+    .status:before { content:''; width:6px; height:6px; border-radius:50%; background: currentColor; }
+    .status.confirmed { background: #edf4ff; color: #4774b5; }
+    .status.in-progress { background: #f0edff; color: #7560b3; }
+    .status.completed { background: #e8f5ed; color: #347950; }
+    .status.cancelled { background: #f4f0ef; color: #8e7771; }
+    .status.pending { background: #fff4e9; color: #a96323; }
+    .empty-state { text-align: center; padding: 30px 15px; color: var(--muted); font-size: 13px; }
+    .empty-state .empty-icon { font-size: 28px; margin-bottom: 10px; }
+    .help-card { background: #f0f6ef; border-radius: 17px; padding: 20px; }
+    .help-card .help-mark { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 12px; background: white; color: var(--green); margin-bottom: 13px; }
+    .help-card p { color: var(--ink-soft); font-size: 12px; line-height: 1.6; margin-bottom: 16px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 21px 0 28px; }
+    .stat-card { border: 1px solid var(--line); background: white; border-radius: 16px; padding: 15px 17px; }
+    .stat-card span { font-size: 11px; color: var(--muted); }
+    .stat-card strong { display: block; font: 800 25px 'Manrope',sans-serif; margin-top: 7px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .booking-layout { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(260px,.65fr); gap: 18px; align-items: start; }
+    .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1/-1; }
+    .field label { color: var(--ink-soft); font-size: 11px; font-weight: 800; }
+    .field input, .field select, .field textarea {
+      border: 1px solid #dfe7e1; background: #fcfdfb; border-radius: 11px; padding: 12px 13px; outline: none; width: 100%; color: var(--ink); font-size: 13px; transition: .15s;
+    }
+    .field textarea { min-height: 105px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #75ac98; box-shadow: 0 0 0 3px rgba(30,117,101,.09); }
+    .field input::placeholder, .field textarea::placeholder { color: #aab5af; }
+    .field-hint { color: #96a39d; font-size: 10px; }
+    .form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+    .notice { background: #f3f7f2; color: var(--ink-soft); font-size: 11px; line-height: 1.55; border-radius: 12px; padding: 13px; }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-chip { border: 1px solid var(--line); background: white; color: var(--ink-soft); padding: 8px 12px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .filter-chip.active { color: white; background: var(--green-dark); border-color: var(--green-dark); }
+    .request-card { border: 1px solid var(--line); border-radius: 16px; padding: 17px; background: white; }
+    .request-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .request-card h3 { margin: 0 0 5px; }
+    .request-card p { color: var(--muted); font-size: 12px; margin: 0; line-height: 1.5; }
+    .request-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; color: var(--muted); font-size: 10px; }
+    .request-meta span { display: inline-flex; align-items: center; gap: 5px; }
+    .request-card-actions { margin-top: 13px; display: flex; gap: 8px; }
+    .profile-summary { display: flex; align-items: center; gap: 15px; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+    .avatar { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; background: var(--green-pale); color: var(--green); font: 800 19px 'Manrope'; }
+    .profile-summary h2 { margin: 0 0 4px; }
+    .profile-summary p { color: var(--muted); font-size: 12px; margin: 0; }
+    .bottom-nav { display: none; }
+    .auth-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(12,30,28,.58); display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+    .auth-overlay.show { display: flex; }
+    .auth-card { width: min(100%, 510px); background: white; border-radius: 24px; box-shadow: 0 25px 80px rgba(0,0,0,.24); padding: 29px; max-height: calc(100vh - 40px); overflow-y: auto; position: relative; }
+    .auth-close { position: absolute; right: 17px; top: 16px; border: 0; background: #f1f4f0; width: 33px; height: 33px; border-radius: 10px; color: var(--ink-soft); font-size: 18px; }
+    .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 23px; }
+    .auth-brand .brand-mark { width: 38px; height: 38px; }
+    .auth-title { font-size: 26px; margin: 0 0 7px; }
+    .auth-subtitle { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 20px; }
+    .auth-tabs { display: flex; padding: 4px; background: #f2f5f1; border-radius: 12px; margin-bottom: 20px; }
+    .auth-tab { flex: 1; border: 0; border-radius: 9px; background: transparent; padding: 10px; color: var(--muted); font-size: 12px; font-weight: 800; }
+    .auth-tab.active { background: white; color: var(--green-dark); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    .auth-form .form-grid { gap: 11px; }
+    .auth-form .field input { padding: 11px 12px; }
+    .auth-submit { width: 100%; margin-top: 17px; padding: 13px; }
+    .auth-foot { color: var(--muted); font-size: 10px; line-height: 1.5; text-align: center; margin: 14px 0 0; }
+    .otp-box { display: flex; gap: 8px; margin: 18px 0; }
+    .otp-box input { width: 100%; height: 54px; text-align: center; font: 800 21px 'Manrope'; letter-spacing: 2px; border: 1px solid #dfe7e1; border-radius: 11px; }
+    .otp-note { background: var(--green-pale); border-radius: 11px; padding: 11px 13px; color: var(--green-dark); font-size: 11px; line-height: 1.5; margin-top: 12px; }
+    .toast-wrap { position: fixed; right: 22px; bottom: 22px; z-index: 100; display: grid; gap: 8px; }
+    .toast { background: var(--green-dark); color: white; box-shadow: var(--shadow); padding: 13px 16px; border-radius: 12px; font-size: 12px; max-width: 340px; animation: slidein .2s ease; }
+    .toast.error { background: #8f3833; }
+    @keyframes slidein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .demo-banner { display: none; margin: 0 auto 17px; max-width: 1420px; padding: 0 5.4%; }
+    .demo-banner span { display: inline-flex; align-items: center; gap: 7px; background: #fff4e6; color: #96602f; padding: 7px 11px; border-radius: 99px; font-size: 10px; font-weight: 800; }
+    .demo-banner.show { display: block; }
+    .footer { max-width: 1420px; margin: 0 auto; padding: 22px 5.4% 35px; display: flex; justify-content: space-between; gap: 12px; color: #98a49d; font-size: 10px; border-top: 1px solid var(--line); }
+    .mobile-only { display: none; }
+    @media (max-width: 900px) {
+      .main-wrap { padding-left: 4%; padding-right: 4%; }
+      .topbar { padding: 0 4%; }
+      .content-grid, .booking-layout { grid-template-columns: 1fr; }
+      .hero { padding: 32px; }
+      .hero-art { width: 190px; }
+      .tool-circle { width: 150px; height: 150px; }
+      .tool-circle svg { width: 75px; }
+      .service-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 600px) {
+      .topbar { height: 68px; padding: 0 17px; }
+      .brand-name { font-size: 13px; }
+      .brand-sub { font-size: 8px; }
+      .brand-mark { width: 38px; height: 38px; }
+      .top-actions .text-btn { display: none; }
+      .top-actions .primary-btn { padding: 10px 12px; font-size: 11px; }
+      .main-wrap { padding: 24px 16px 95px; }
+      .welcome-row { align-items: flex-start; flex-direction: column; }
+      .hero { min-height: 0; padding: 26px 22px; border-radius: 22px; }
+      .hero h1 { font-size: 32px; }
+      .hero-art { display: none; }
+      .hero p { font-size: 12px; }
+      .service-grid { gap: 9px; }
+      .service-card { padding: 14px; min-height: 150px; border-radius: 15px; }
+      .service-card h3 { font-size: 13px; }
+      .service-card p { font-size: 10px; }
+      .service-icon { width: 38px; height: 38px; margin-bottom: 12px; }
+      .stats-row { gap: 7px; }
+      .stat-card { padding: 12px; }
+      .stat-card strong { font-size: 21px; }
+      .stat-card span { font-size: 9px; }
+      .panel { padding: 16px; }
+      .request-item { padding: 10px; gap: 9px; }
+      .request-info strong { font-size: 11px; }
+      .request-info small { font-size: 9px; }
+      .status { font-size: 9px; padding: 5px 7px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .auth-card { padding: 24px 19px; border-radius: 20px; }
+      .auth-form .form-grid { grid-template-columns: 1fr; }
+      .auth-form .field.full { grid-column: auto; }
+      .bottom-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 35; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); justify-content: space-around; backdrop-filter: blur(10px); }
+      .bottom-nav button { border: 0; background: none; color: var(--muted); display: grid; justify-items: center; gap: 3px; font-size: 9px; padding: 5px 10px; font-weight: 700; }
+      .bottom-nav button.active { color: var(--green); }
+      .bottom-nav svg { width: 19px; height: 19px; }
+      .footer { padding: 17px; flex-direction: column; }
+      .demo-banner { padding: 0 16px; }
+      .request-card-top { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" onclick="showView('home')" aria-label="Go to home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3 3.1-3.1Z"/><path d="m14 5 5-2 2 2-2 5"/></svg>
+        </span>
+        <span><span class="brand-name">Arman's Home Utility Repair</span><span class="brand-sub">Reliable home care</span></span>
+      </button>
+      <div class="top-actions" id="guestActions">
+        <button class="text-btn" onclick="openAuth('login')">Sign in</button>
+        <button class="primary-btn" onclick="openAuth('register')">Create account <span>↗</span></button>
+      </div>
+      <div class="top-actions" id="userActions" style="display:none">
+        <button class="text-btn" onclick="showView('profile')" id="headerUserName">My account</button>
+        <button class="secondary-btn small-btn" onclick="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <div class="demo-banner" id="demoBanner"><span>● DEMO MODE — sample data stays in this browser; passwords are not saved or verified</span></div>
+
+    <main class="main-wrap">
+      <section class="view active" id="view-home">
+        <div class="welcome-row">
+          <div><div class="eyebrow">Home maintenance made easier</div><h1 id="welcomeTitle">A better day starts<br>with a well-kept home.</h1><p class="welcome-copy" id="welcomeSubtitle">Book trusted help for the repairs and fixes your home needs.</p></div>
+          <button class="secondary-btn" onclick="showView('requests')">Track a request <span>→</span></button>
+        </div>
+        <section class="hero">
+          <div class="hero-content"><div class="eyebrow">Care for every corner</div><h1>Home fixes, handled.</h1><p>From leaking faucets to electrical concerns, tell us what needs attention and arrange a repair request in just a few steps.</p><button class="primary-btn" style="background:var(--lime);color:var(--green-dark)" onclick="startBooking()">Request a repair <span>↗</span></button></div>
+          <div class="hero-art"><div class="tool-circle"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 45 50 16l35 29v39H15V45Z"/><path d="M40 84V58h20v26"/><path d="M69 31V19h10v20"/><path d="m32 49 8 8 17-18"/></svg></div><div class="floating-tag">HOME CARE<span>ONE REQUEST AT A TIME</span></div></div>
+        </section>
+        <div class="stats-row" id="homeStats" style="display:none">
+          <div class="stat-card"><span>Total requests</span><strong id="statTotal">0</strong></div>
+          <div class="stat-card"><span>In progress</span><strong id="statProgress">0</strong></div>
+          <div class="stat-card"><span>Completed</span><strong id="statCompleted">0</strong></div>
+        </div>
+        <div class="section-head"><div><h2>What can we help you with?</h2><p>Choose a service to start your repair request.</p></div></div>
+        <div class="service-grid" id="serviceGrid">
+          <button class="service-card" onclick="startBooking('Plumbing')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v5m10-5v5M5 8h14v3a7 7 0 0 1-14 0V8Z"/><path d="M12 18v3"/></svg></span><span class="service-arrow">↗</span><h3>Plumbing</h3><p>Leaks, clogged drains, faucets and pipe concerns.</p></button>
+          <button class="service-card" onclick="startBooking('Electrical')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7Z"/></svg></span><span class="service-arrow">↗</span><h3>Electrical</h3><p>Lighting, outlets, switches and wiring concerns.</p></button>
+          <button class="service-card" onclick="startBooking('Appliance Repair')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 8h14M9 5h.01M13 5h.01M12 12v6"/></svg></span><span class="service-arrow">↗</span><h3>Appliance Repair</h3><p>Help with common household appliance problems.</p></button>
+          <button class="service-card" onclick="startBooking('Carpentry')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6 4 4M3 21l9-9m-7 7 4 2 11-11-6-6L3 19Z"/><path d="m15 5 4 4"/></svg></span><span class="service-arrow">↗</span><h3>Carpentry</h3><p>Doors, cabinets, shelves and minor wood repairs.</p></button>
+          <button class="service-card" onclick="startBooking('Painting')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v5H3zM7 12v8h10v-8M12 4v3"/><path d="M12 2v2"/></svg></span><span class="service-arrow">↗</span><h3>Painting</h3><p>Touch-ups, repainting and surface preparation.</p></button>
+          <button class="service-card" onclick="startBooking('General Home Repair')"><span class="service-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10Z"/><path d="M9 21v-7h6v7M16 5v4"/></svg></span><span class="service-arrow">↗</span><h3>General Home Repair</h3><p>Small fixes, installations and other home concerns.</p></button>
+        </div>
+        <div class="content-grid">
+          <section class="panel"><div class="panel-head"><div><h2>Recent requests</h2><p class="muted" style="font-size:11px;margin:4px 0 0">Keep an eye on your repair updates.</p></div><button class="text-btn" style="font-size:11px" onclick="showView('requests')">View all →</button></div><div class="request-list" id="recentRequests"><div class="empty-state"><div class="empty-icon">⌂</div><strong>No repair requests yet</strong><br>When you book a service, it will appear here.</div></div></section>
+          <aside class="help-card"><div class="help-mark">✦</div><h3>Not sure what service you need?</h3><p>Describe the issue in your request. The service team can review the details and help identify the right type of repair.</p><button class="dark-btn small-btn" onclick="startBooking('General Home Repair')">Tell us what's wrong <span>→</span></button></aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-booking">
+        <div class="welcome-row"><div><div class="eyebrow">Service request</div><h1>Let's get it fixed.</h1><p class="welcome-copy">Share a few details so the repair team can understand what you need.</p></div><button class="secondary-btn" onclick="showView('home')">← Back to home</button></div>
+        <div class="booking-layout">
+          <section class="panel">
+            <div class="panel-head"><div><h2>Repair details</h2><p class="muted" style="font-size:11px;margin:4px 0 0">Fields marked * are required.</p></div></div>
+            <form id="bookingForm" onsubmit="submitBooking(event)">
+              <div class="form-grid">
+                <div class="field"><label for="serviceType">Service category *</label><select id="serviceType" required><option value="">Choose a service</option><option>Plumbing</option><option>Electrical</option><option>Appliance Repair</option><option>Carpentry</option><option>Painting</option><option>General Home Repair</option><option>Other</option></select></div>
+                <div class="field"><label for="issueTitle">What needs repair? *</label><input id="issueTitle" required maxlength="90" placeholder="e.g. Leaking kitchen faucet"></div>
+                <div class="field full"><label for="issueDescription">Describe the problem *</label><textarea id="issueDescription" required maxlength="1500" placeholder="Tell us what happened, where the issue is, and any details that may help..."></textarea><span class="field-hint">Please do not include passwords, payment details, or other sensitive information.</span></div>
+                <div class="field full"><label for="serviceAddress">Service address *</label><input id="serviceAddress" required maxlength="250" placeholder="House no., street, barangay, city / municipality"></div>
+                <div class="field"><label for="preferredDate">Preferred date *</label><input id="preferredDate" type="date" required></div>
+                <div class="field"><label for="preferredTime">Preferred time *</label><select id="preferredTime" required><option value="">Choose a time</option><option>Morning (8:00 AM – 12:00 PM)</option><option>Afternoon (1:00 PM – 5:00 PM)</option><option>Flexible / To be discussed</option></select></div>
+                <div class="field"><label for="urgency">How urgent is it?</label><select id="urgency"><option value="Normal">Normal</option><option value="Urgent">Urgent</option></select></div>
+                <div class="field"><label for="contactNumber">Contact number *</label><input id="contactNumber" type="tel" required maxlength="30" placeholder="Your reachable mobile number"></div>
+              </div>
+              <div class="form-actions"><span class="field-hint">Submitting sends a request for review, not an instant confirmed appointment.</span><button type="submit" class="primary-btn" id="bookingSubmit">Submit request <span>↗</span></button></div>
+            </form>
+          </section>
+          <aside class="panel"><div class="help-card"><div class="help-mark">✓</div><h3>What happens next?</h3><p>1. Your request is submitted.<br>2. The service team reviews the details.<br>3. The team updates your request status and coordinates the schedule with you.</p></div><div style="height:14px"></div><div class="notice"><strong>Before submitting</strong><br>Make sure your address and contact number are correct. For safety, switch off the affected power source if it is safe to do so and there is an electrical concern. Do not attempt risky repairs yourself.</div></aside>
+        </div>
+      </section>
+
+      <section class="view" id="view-requests">
+        <div class="welcome-row"><div><div class="eyebrow">Your service activity</div><h1>My repair requests</h1><p class="welcome-copy">Review request details and check the latest status.</p></div><button class="primary-btn" onclick="startBooking()">+ New request</button></div>
+        <div class="panel"><div class="panel-head"><div><h2>Request history</h2><p class="muted" style="font-size:11px;margin:4px 0 0">Status updates appear here.</p></div></div><div class="filter-row" id="requestFilters"><button class="filter-chip active" data-filter="All" onclick="setRequestFilter('All')">All</button><button class="filter-chip" data-filter="Pending" onclick="setRequestFilter('Pending')">Pending</button><button class="filter-chip" data-filter="Confirmed" onclick="setRequestFilter('Confirmed')">Confirmed</button><button class="filter-chip" data-filter="In Progress" onclick="setRequestFilter('In Progress')">In progress</button><button class="filter-chip" data-filter="Completed" onclick="setRequestFilter('Completed')">Completed</button><button class="filter-chip" data-filter="Cancelled" onclick="setRequestFilter('Cancelled')">Cancelled</button></div><div id="allRequests" class="request-list" style="margin-top:16px"><div class="empty-state">Sign in to view your requests.</div></div></div>
+      </section>
+
+      <section class="view" id="view-profile">
+        <div class="welcome-row"><div><div class="eyebrow">Account settings</div><h1>My profile</h1><p class="welcome-copy">Your contact information for service coordination.</p></div></div>
+        <section class="panel" style="max-width:760px"><div class="profile-summary"><div class="avatar" id="profileAvatar">A</div><div><h2 id="profileName">Guest</h2><p id="profileEmail">Not signed in</p></div></div><form id="profileForm" onsubmit="saveProfile(event)"><div class="form-grid"><div class="field"><label for="profileContact">Contact number</label><input id="profileContact" type="tel" maxlength="30"></div><div class="field"><label for="profileBirthDate">Birth date</label><input id="profileBirthDate" type="date"></div></div><div class="form-actions"><span class="field-hint">Email address is managed by your sign-in account.</span><button class="primary-btn" type="submit">Save changes</button></div></form><div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px"><button class="danger-btn" onclick="logout()">Sign out</button></div></section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Main navigation">
+      <button class="active" data-view="home" onclick="showView('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10H3V10Z"/><path d="M9 20v-7h6v7"/></svg>Home</button>
+      <button data-view="booking" onclick="startBooking()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Book</button>
+      <button data-view="requests" onclick="showView('requests')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h10l3 3v15H4V3h3Z"/><path d="M8 11h8M8 15h8"/></svg>Requests</button>
+      <button data-view="profile" onclick="showView('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
+    </nav>
+    <footer class="footer"><span>© <span id="yearNow"></span> Arman's Home Utility Repair</span><span>Home care, made simpler.</span></footer>
+  </div>
+
+  <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
+      <div class="auth-brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3 3.1-3.1Z"/></svg></span><span class="brand-name">Arman's Home Utility Repair</span></div>
+      <div id="authMain">
+        <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home repair requests.</p>
+        <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
+        <form class="auth-form active" id="loginForm" onsubmit="login(event)">
+          <div class="form-grid"><div class="field full"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field full"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter your password"></div></div>
+          <button class="primary-btn auth-submit" type="submit" id="loginSubmit">Sign in</button>
+          <p class="auth-foot">Your account is used to keep your repair requests private.</p>
+        </form>
+        <form class="auth-form" id="registerForm" onsubmit="beginRegistration(event)">
+          <div class="form-grid">
+            <div class="field full"><label for="regName">Full name *</label><input id="regName" autocomplete="name" required maxlength="100" placeholder="Enter your full name"></div>
+            <div class="field"><label for="regContact">Contact number *</label><input id="regContact" type="tel" autocomplete="tel" required maxlength="30" placeholder="09XXXXXXXXX"></div>
+            <div class="field"><label for="regBirthDate">Birth date *</label><input id="regBirthDate" type="date" autocomplete="bday" required></div>
+            <div class="field full"><label for="regEmail">Email address *</label><input id="regEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
+            <div class="field"><label for="regPassword">Password *</label><input id="regPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters"></div>
+            <div class="field"><label for="regConfirmPassword">Confirm password *</label><input id="regConfirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Re-enter password"></div>
+          </div>
+          <button class="primary-btn auth-submit" type="submit" id="registerSubmit">Continue to email confirmation <span>→</span></button>
+          <p class="auth-foot">By creating an account, you agree to use accurate contact details so the team can coordinate your service request.</p>
+        </form>
+      </div>
+      <div id="otpPanel" style="display:none">
+        <h2 class="auth-title">Check your email</h2><p class="auth-subtitle">Enter the one-time password sent to <strong id="otpEmailLabel"></strong> to confirm your email and finish creating your account.</p>
+        <form onsubmit="verifyRegistrationOtp(event)"><div class="field"><label for="otpInput">Email confirmation / OTP</label><input id="otpInput" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="Enter 6-digit code" style="font-size:18px;letter-spacing:5px;text-align:center"></div><div class="otp-note" id="otpHint">The code is valid for a limited time. Do not share it with anyone.</div><button class="primary-btn auth-submit" type="submit" id="verifyOtpBtn">Verify email and create account</button></form>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:13px"><button class="text-btn" style="font-size:11px;padding-left:0" onclick="backToRegister()">← Edit registration</button><button class="text-btn" style="font-size:11px;padding-right:0" onclick="resendOtp()">Resend code</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script>
+    /***************************************************************
+     * CONFIGURATION — add your project values during integration.
+     * Supabase Auth stores passwords securely; do not store plain
+     * passwords in Apps Script, localStorage, or a profile table.
+     * Apps Script is used for email OTP delivery and verification.
+     ***************************************************************/
+    const APP_CONFIG = {
+      supabaseUrl: "",       // Example: https://YOUR_PROJECT.supabase.co
+      supabaseAnonKey: "",   // Supabase publishable / anon key (never service_role)
+      appsScriptUrl: "",     // Deployed Apps Script Web App /exec URL
+      demoOtp: "123456"      // Demo only. Replace with real OTP endpoint before launch.
+    };
+
+    const USE_DEMO_MODE = !(APP_CONFIG.supabaseUrl && APP_CONFIG.supabaseAnonKey && APP_CONFIG.appsScriptUrl);
+    let supabaseClient = null;
+    if (!USE_DEMO_MODE && window.supabase?.createClient) {
+      supabaseClient = window.supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseAnonKey);
+    }
+
+    const SERVICE_DESCRIPTIONS = {
+      "Plumbing": "Leaks, clogged drains, faucets and pipe concerns.",
+      "Electrical": "Lighting, outlets, switches and wiring concerns.",
+      "Appliance Repair": "Help with common household appliance problems.",
+      "Carpentry": "Doors, cabinets, shelves and minor wood repairs.",
+      "Painting": "Touch-ups, repainting and surface preparation.",
+      "General Home Repair": "Small fixes, installations and other home concerns.",
+      "Other": "A home repair concern that needs review."
+    };
+    let currentUser = null;
+    let currentFilter = "All";
+    let pendingRegistration = null; // held in memory only; never persist the password
+    let currentView = "home";
+    let demoRequests = JSON.parse(localStorage.getItem("ahur_demo_requests") || "[]");
+
+    document.getElementById("yearNow").textContent = new Date().getFullYear();
+    document.getElementById("preferredDate").min = new Date().toISOString().slice(0,10);
+    document.getElementById("regBirthDate").max = new Date().toISOString().slice(0,10);
+    document.getElementById("profileBirthDate").max = new Date().toISOString().slice(0,10);
+    if (USE_DEMO_MODE) document.getElementById("demoBanner").classList.add("show");
+
+    function toast(message, type = "success") {
+      const node = document.createElement("div");
+      node.className = "toast" + (type === "error" ? " error" : "");
+      node.textContent = message;
+      document.getElementById("toastWrap").appendChild(node);
+      setTimeout(() => node.remove(), 3600);
+    }
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>\"']/g, ch => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#39;"}[ch]));
+    }
+    function formatDate(value) {
+      if (!value) return "Date not set";
+      const d = new Date(value + (String(value).length === 10 ? "T00:00:00" : ""));
+      return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"});
+    }
+    function statusClass(status) {
+      return String(status || "Pending").toLowerCase().replace(/\s+/g, "-");
+    }
+    function initials(name) {
+      return String(name || "A").trim().split(/\s+/).slice(0,2).map(s => s[0] || "").join("").toUpperCase() || "A";
+    }
+
+    function showView(name) {
+      if ((name === "requests" || name === "profile") && !currentUser) {
+        openAuth("login");
+        toast("Please sign in to view your account.", "error");
+        return;
+      }
+      currentView = name;
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+      document.querySelectorAll(".bottom-nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      if (name === "home") refreshHome();
+      if (name === "requests") renderAllRequests();
+      if (name === "profile") renderProfile();
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+    function startBooking(service = "") {
+      if (!currentUser) {
+        openAuth("login");
+        toast("Create an account or sign in before submitting a repair request.", "error");
+        return;
+      }
+      document.getElementById("bookingForm").reset();
+      document.getElementById("serviceType").value = service || "";
+      document.getElementById("preferredDate").min = new Date().toISOString().slice(0,10);
+      document.getElementById("contactNumber").value = currentUser.contact_no || "";
+      showView("booking");
+    }
+
+    function openAuth(mode = "login") {
+      if (currentUser) return;
+      document.getElementById("authOverlay").classList.add("show");
+      document.getElementById("authMain").style.display = "block";
+      document.getElementById("otpPanel").style.display = "none";
+      setAuthMode(mode);
+      setTimeout(() => document.getElementById(mode === "register" ? "regName" : "loginEmail").focus(), 50);
+    }
+    function closeAuth() {
+      document.getElementById("authOverlay").classList.remove("show");
+    }
+    function setAuthMode(mode) {
+      const isRegister = mode === "register";
+      document.getElementById("loginTab").classList.toggle("active", !isRegister);
+      document.getElementById("registerTab").classList.toggle("active", isRegister);
+      document.getElementById("loginForm").classList.toggle("active", !isRegister);
+      document.getElementById("registerForm").classList.toggle("active", isRegister);
+      document.getElementById("authTitle").textContent = isRegister ? "Create your account" : "Welcome back";
+      document.getElementById("authSubtitle").textContent = isRegister ? "Register once to request and track your home repairs." : "Sign in to manage your home repair requests.";
+    }
+    function setBusy(buttonId, busy, busyText) {
+      const el = document.getElementById(buttonId);
+      if (!el) return;
+      if (busy) { el.dataset.oldText = el.innerHTML; el.disabled = true; el.textContent = busyText || "Please wait…"; }
+      else { el.disabled = false; if (el.dataset.oldText) el.innerHTML = el.dataset.oldText; }
+    }
+
+    async function appsScriptOtp(action, payload) {
+      if (USE_DEMO_MODE) return { ok: true, demo: true };
+      // The deployed Apps Script endpoint should accept JSON POST requests
+      // and return { ok: true } or { ok: false, message: "..." }.
+      const response = await fetch(APP_CONFIG.appsScriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, ...payload })
+      });
+      if (!response.ok) throw new Error("Could not contact the email confirmation service.");
+      const result = await response.json();
+      if (!result.ok) throw new Error(result.message || "Email confirmation request failed.");
+      return result;
+    }
+
+    async function beginRegistration(event) {
+      event.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const contact = document.getElementById("regContact").value.trim();
+      const birthDate = document.getElementById("regBirthDate").value;
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const password = document.getElementById("regPassword").value;
+      const confirmPassword = document.getElementById("regConfirmPassword").value;
+      if (!name || !contact || !birthDate || !email || !password || !confirmPassword) return toast("Please complete all registration fields.", "error");
+      if (new Date(birthDate + "T00:00:00") > new Date()) return toast("Birth date cannot be in the future.", "error");
+      if (password.length < 8) return toast("Password must be at least 8 characters.", "error");
+      if (password !== confirmPassword) return toast("Password and confirm password do not match.", "error");
+      pendingRegistration = { name, contact_no:contact, birth_date:birthDate, email, password };
+      setBusy("registerSubmit", true, "Sending confirmation…");
+      try {
+        await appsScriptOtp("sendOtp", { email, name });
+        document.getElementById("authMain").style.display = "none";
+        document.getElementById("otpPanel").style.display = "block";
+        document.getElementById("otpEmailLabel").textContent = email;
+        document.getElementById("otpHint").textContent = USE_DEMO_MODE ? "DEMO ONLY: enter 123456 to continue. A real OTP email is not being sent yet." : "The code is valid for a limited time. Do not share it with anyone.";
+        document.getElementById("otpInput").value = "";
+        document.getElementById("otpInput").focus();
+      } catch (err) {
+        toast(err.message || "Unable to send confirmation code.", "error");
+      } finally { setBusy("registerSubmit", false); }
+    }
+    async function verifyRegistrationOtp(event) {
+      event.preventDefault();
+      if (!pendingRegistration) return toast("Your registration details have expired. Please register again.", "error");
+      const otp = document.getElementById("otpInput").value.trim();
+      if (!/^\d{6}$/.test(otp)) return toast("Enter the 6-digit confirmation code.", "error");
+      setBusy("verifyOtpBtn", true, "Verifying…");
+      try {
+        if (USE_DEMO_MODE) {
+          if (otp !== APP_CONFIG.demoOtp) throw new Error("Incorrect demo OTP. Use 123456.");
+        } else {
+          await appsScriptOtp("verifyOtp", { email:pendingRegistration.email, otp });
+        }
+        if (USE_DEMO_MODE) {
+          const profiles = JSON.parse(localStorage.getItem("ahur_demo_users") || "{}");
+          if (profiles[pendingRegistration.email]) throw new Error("An account with this email already exists. Please sign in.");
+          // Demo mode stores profile details only. Passwords are never saved in browser storage.
+          profiles[pendingRegistration.email] = { name:pendingRegistration.name, contact_no:pendingRegistration.contact_no, birth_date:pendingRegistration.birth_date, email:pendingRegistration.email };
+          localStorage.setItem("ahur_demo_users", JSON.stringify(profiles));
+          currentUser = { ...profiles[pendingRegistration.email], id: "demo-" + pendingRegistration.email };
+        } else {
+          const reg = pendingRegistration;
+          const { data, error } = await supabaseClient.auth.signUp({
+            email: reg.email,
+            password: reg.password,
+            options: { data: { full_name:reg.name, contact_no:reg.contact_no, birth_date:reg.birth_date } }
+          });
+          if (error) throw error;
+          if (!data.user) throw new Error("Account could not be created.");
+          if (!data.session) throw new Error("Account created, but Supabase returned no session. Disable Supabase email confirmation because Apps Script is handling OTP, then try again.");
+          const { error: profileError } = await supabaseClient.from("profiles").upsert({
+            id:data.user.id, full_name:reg.name, contact_no:reg.contact_no, birth_date:reg.birth_date, email:reg.email
+          });
+          if (profileError) throw profileError;
+          currentUser = { id:data.user.id, name:reg.name, contact_no:reg.contact_no, birth_date:reg.birth_date, email:reg.email };
+        }
+        pendingRegistration = null;
+        document.getElementById("registerForm").reset();
+        document.getElementById("authOverlay").classList.remove("show");
+        updateAuthUI();
+        toast("Email confirmed. Your account is ready.");
+        showView("home");
+      } catch (err) {
+        toast(err.message || "Could not verify your email.", "error");
+      } finally { setBusy("verifyOtpBtn", false); }
+    }
+    function backToRegister() {
+      pendingRegistration = null;
+      document.getElementById("otpPanel").style.display = "none";
+      document.getElementById("authMain").style.display = "block";
+      setAuthMode("register");
+    }
+    async function resendOtp() {
+      if (!pendingRegistration) return toast("Please start registration again.", "error");
+      try {
+        await appsScriptOtp("sendOtp", { email:pendingRegistration.email, name:pendingRegistration.name });
+        toast(USE_DEMO_MODE ? "Demo code: 123456" : "A new confirmation code was requested.");
+      } catch (err) { toast(err.message || "Could not resend the code.", "error"); }
+    }
+
+    async function login(event) {
+      event.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      setBusy("loginSubmit", true, "Signing in…");
+      try {
+        if (USE_DEMO_MODE) {
+          const profiles = JSON.parse(localStorage.getItem("ahur_demo_users") || "{}");
+          const profile = profiles[email];
+          if (!profile) throw new Error("No demo account found for this email. Register first.");
+          // Demo-only sign-in checks that the account exists, but does not verify a password.
+          currentUser = { ...profile, id:"demo-" + email };
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          let profile = null;
+          const { data:profileData, error:profileError } = await supabaseClient.from("profiles").select("id,full_name,contact_no,birth_date,email").eq("id", data.user.id).maybeSingle();
+          if (profileError) throw profileError;
+          profile = profileData || {};
+          currentUser = { id:data.user.id, name:profile.full_name || data.user.user_metadata?.full_name || email, contact_no:profile.contact_no || "", birth_date:profile.birth_date || "", email };
+        }
+        document.getElementById("loginForm").reset();
+        closeAuth(); updateAuthUI(); showView("home"); toast(USE_DEMO_MODE ? "Demo sign-in successful. Password verification is disabled in demo mode." : "Signed in successfully.");
+      } catch (err) { toast(err.message || "Sign-in failed.", "error"); }
+      finally { setBusy("loginSubmit", false); }
+    }
+    async function logout() {
+      try {
+        if (!USE_DEMO_MODE && supabaseClient) await supabaseClient.auth.signOut();
+        currentUser = null;
+        updateAuthUI();
+        showView("home");
+        toast("You have signed out.");
+      } catch (err) { toast(err.message || "Could not sign out.", "error"); }
+    }
+    function updateAuthUI() {
+      const signedIn = !!currentUser;
+      document.getElementById("guestActions").style.display = signedIn ? "none" : "flex";
+      document.getElementById("userActions").style.display = signedIn ? "flex" : "none";
+      document.getElementById("headerUserName").textContent = signedIn ? (currentUser.name || currentUser.email).split(" ")[0] : "My account";
+      document.getElementById("welcomeTitle").innerHTML = signedIn ? `Welcome home,<br>${escapeHtml((currentUser.name || "there").split(" ")[0])}.` : "A better day starts<br>with a well-kept home.";
+      document.getElementById("welcomeSubtitle").textContent = signedIn ? "What needs fixing around your home today?" : "Book trusted help for the repairs and fixes your home needs.";
+      document.getElementById("homeStats").style.display = signedIn ? "grid" : "none";
+      refreshHome();
+    }
+
+    async function getRequests() {
+      if (!currentUser) return [];
+      if (USE_DEMO_MODE) return demoRequests.filter(r => r.customer_email === currentUser.email).sort((a,b) => new Date(b.created_at)-new Date(a.created_at));
+      const { data, error } = await supabaseClient.from("service_requests").select("id,service_type,issue_title,description,service_address,preferred_date,preferred_time,urgency,status,created_at").eq("customer_id", currentUser.id).order("created_at", {ascending:false});
+      if (error) { toast(error.message || "Could not load requests.", "error"); return []; }
+      return data || [];
+    }
+    async function submitBooking(event) {
+      event.preventDefault();
+      if (!currentUser) return openAuth("login");
+      const payload = {
+        service_type:document.getElementById("serviceType").value,
+        issue_title:document.getElementById("issueTitle").value.trim(),
+        description:document.getElementById("issueDescription").value.trim(),
+        service_address:document.getElementById("serviceAddress").value.trim(),
+        preferred_date:document.getElementById("preferredDate").value,
+        preferred_time:document.getElementById("preferredTime").value,
+        urgency:document.getElementById("urgency").value,
+        contact_no:document.getElementById("contactNumber").value.trim()
+      };
+      if (!Object.values(payload).every(v => String(v).trim())) return toast("Please complete all required repair details.", "error");
+      if (payload.preferred_date < new Date().toISOString().slice(0,10)) return toast("Preferred date cannot be in the past.", "error");
+      const button = document.getElementById("bookingSubmit");
+      button.disabled = true; button.textContent = "Submitting…";
+      try {
+        if (USE_DEMO_MODE) {
+          demoRequests.unshift({ id:"AHUR-" + Date.now().toString().slice(-8), ...payload, customer_email:currentUser.email, status:"Pending", created_at:new Date().toISOString() });
+          localStorage.setItem("ahur_demo_requests", JSON.stringify(demoRequests));
+        } else {
+          const { error } = await supabaseClient.from("service_requests").insert({
+            customer_id:currentUser.id, service_type:payload.service_type, issue_title:payload.issue_title,
+            description:payload.description, service_address:payload.service_address,
+            preferred_date:payload.preferred_date, preferred_time:payload.preferred_time,
+            urgency:payload.urgency, contact_no:payload.contact_no, status:"Pending"
+          });
+          if (error) throw error;
+        }
+        document.getElementById("bookingForm").reset();
+        toast("Your repair request has been submitted.");
+        showView("requests");
+      } catch (err) { toast(err.message || "Could not submit your request.", "error"); }
+      finally { button.disabled = false; button.innerHTML = 'Submit request <span>↗</span>'; }
+    }
+    async function refreshHome() {
+      const recent = document.getElementById("recentRequests");
+      if (!currentUser) {
+        recent.innerHTML = '<div class="empty-state"><div class="empty-icon">⌂</div><strong>No repair requests yet</strong><br>Sign in to submit and track your requests.</div>';
+        return;
+      }
+      const requests = await getRequests();
+      document.getElementById("statTotal").textContent = requests.length;
+      document.getElementById("statProgress").textContent = requests.filter(r => ["Confirmed","In Progress"].includes(r.status)).length;
+      document.getElementById("statCompleted").textContent = requests.filter(r => r.status === "Completed").length;
+      recent.innerHTML = requests.length ? requests.slice(0,3).map(requestRow).join("") : '<div class="empty-state"><div class="empty-icon">⌂</div><strong>No repair requests yet</strong><br>Your first request will show here.</div>';
+    }
+    function requestRow(r) {
+      return `<div class="request-item"><span class="service-icon">${serviceSymbol(r.service_type)}</span><div class="request-info"><strong>${escapeHtml(r.issue_title || r.service_type)}</strong><small>${escapeHtml(r.service_type)} · ${formatDate(r.created_at)}</small></div><span class="status ${statusClass(r.status)}">${escapeHtml(r.status || "Pending")}</span></div>`;
+    }
+    function serviceSymbol(type) {
+      return ({"Plumbing":"⌁","Electrical":"ϟ","Appliance Repair":"▣","Carpentry":"⌁","Painting":"◒","General Home Repair":"⌂","Other":"✦"})[type] || "⌂";
+    }
+    async function renderAllRequests() {
+      const container = document.getElementById("allRequests");
+      if (!currentUser) { container.innerHTML = '<div class="empty-state">Sign in to view your requests.</div>'; return; }
+      container.innerHTML = '<div class="empty-state">Loading your requests…</div>';
+      const requests = await getRequests();
+      const filtered = currentFilter === "All" ? requests : requests.filter(r => r.status === currentFilter);
+      container.innerHTML = filtered.length ? filtered.map(r => `
+        <article class="request-card">
+          <div class="request-card-top"><div><h3>${escapeHtml(r.issue_title || r.service_type)}</h3><p>${escapeHtml(r.service_type)} · Request #${escapeHtml(String(r.id).slice(-8))}</p></div><span class="status ${statusClass(r.status)}">${escapeHtml(r.status || "Pending")}</span></div>
+          <div class="request-meta"><span>▦ ${formatDate(r.created_at)}</span><span>◷ Preferred: ${formatDate(r.preferred_date)}</span><span>⚑ ${escapeHtml(r.urgency || "Normal")}</span></div>
+          <div class="request-meta"><span>⌖ ${escapeHtml(r.service_address || "Address not set")}</span></div>
+          <div class="request-card-actions">${r.status === "Pending" ? `<button class="danger-btn small-btn" onclick="cancelRequest('${escapeHtml(r.id)}')">Cancel request</button>` : ""}<button class="secondary-btn small-btn" onclick="showRequestDetails('${escapeHtml(r.id)}')">View details</button></div>
+        </article>`).join("") : '<div class="empty-state"><div class="empty-icon">⌂</div><strong>No matching requests</strong><br>Try another status filter or submit a new request.</div>';
+    }
+    function setRequestFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-chip").forEach(b => b.classList.toggle("active", b.dataset.filter === filter));
+      renderAllRequests();
+    }
+    async function showRequestDetails(id) {
+      const requests = await getRequests();
+      const r = requests.find(x => String(x.id) === String(id));
+      if (!r) return toast("Request not found.", "error");
+      alert(`REQUEST DETAILS\n\n${r.issue_title}\nService: ${r.service_type}\nStatus: ${r.status}\nDescription: ${r.description}\nAddress: ${r.service_address}\nPreferred: ${formatDate(r.preferred_date)} · ${r.preferred_time}\nUrgency: ${r.urgency}`);
+    }
+    async function cancelRequest(id) {
+      if (!confirm("Cancel this pending repair request?")) return;
+      try {
+        if (USE_DEMO_MODE) {
+          const item = demoRequests.find(r => String(r.id) === String(id) && r.customer_email === currentUser.email);
+          if (item) item.status = "Cancelled";
+          localStorage.setItem("ahur_demo_requests", JSON.stringify(demoRequests));
+        } else {
+          const { error } = await supabaseClient.from("service_requests").update({status:"Cancelled"}).eq("id", id).eq("customer_id", currentUser.id).eq("status", "Pending");
+          if (error) throw error;
+        }
+        toast("Request cancelled."); renderAllRequests();
+      } catch (err) { toast(err.message || "Could not cancel request.", "error"); }
+    }
+    function renderProfile() {
+      if (!currentUser) return;
+      document.getElementById("profileAvatar").textContent = initials(currentUser.name);
+      document.getElementById("profileName").textContent = currentUser.name || "Customer";
+      document.getElementById("profileEmail").textContent = currentUser.email || "";
+      document.getElementById("profileContact").value = currentUser.contact_no || "";
+      document.getElementById("profileBirthDate").value = currentUser.birth_date || "";
+    }
+    async function saveProfile(event) {
+      event.preventDefault();
+      if (!currentUser) return;
+      const contact = document.getElementById("profileContact").value.trim();
+      const birth = document.getElementById("profileBirthDate").value;
+      try {
+        if (USE_DEMO_MODE) {
+          const users = JSON.parse(localStorage.getItem("ahur_demo_users") || "{}");
+          if (users[currentUser.email]) { users[currentUser.email].contact_no = contact; users[currentUser.email].birth_date = birth; localStorage.setItem("ahur_demo_users", JSON.stringify(users)); }
+        } else {
+          const { error } = await supabaseClient.from("profiles").update({contact_no:contact, birth_date:birth}).eq("id", currentUser.id);
+          if (error) throw error;
+        }
+        currentUser.contact_no = contact; currentUser.birth_date = birth;
+        toast("Profile updated.");
+      } catch (err) { toast(err.message || "Could not update profile.", "error"); }
+    }
+
+    // Restore an existing Supabase session when configured. Demo sessions
+    // intentionally end when the page is refreshed to avoid persisting passwords.
+    async function initializeApp() {
+      if (!USE_DEMO_MODE && supabaseClient) {
+        const { data:{ session } } = await supabaseClient.auth.getSession();
+        if (session?.user) {
+          const { data:profile } = await supabaseClient.from("profiles").select("full_name,contact_no,birth_date,email").eq("id", session.user.id).maybeSingle();
+          currentUser = { id:session.user.id, name:profile?.full_name || session.user.user_metadata?.full_name || session.user.email, contact_no:profile?.contact_no || "", birth_date:profile?.birth_date || "", email:session.user.email };
+          updateAuthUI();
+        }
+        supabaseClient.auth.onAuthStateChange((_event, sessionNow) => {
+          if (!sessionNow) { currentUser = null; updateAuthUI(); }
+        });
+      }
+    }
+    initializeApp();
+
+    // Close authentication dialog when clicking its dimmed backdrop.
+    document.getElementById("authOverlay").addEventListener("click", e => { if (e.target.id === "authOverlay") closeAuth(); });
+  </script>
+</body>
+</html>
