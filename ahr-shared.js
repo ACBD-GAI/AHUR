@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const cfg = window.AHUR_CONFIG || {};
-  const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && cfg.appsScriptUrl);
+  const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
   let client = null;
   if (configured) {
     if (!window.supabase?.createClient) {
@@ -34,15 +34,15 @@
     return { ...(p.data || {}), ...(priv.data || {}), technician: tech.data || null };
   }
   async function post(action, payload = {}) {
-    if (!cfg.appsScriptUrl) throw new Error('Apps Script URL is not configured in ahr-config.js.');
     let accessToken = '';
     if (client) {
       const { data } = await client.auth.getSession();
       accessToken = data?.session?.access_token || '';
     }
-    const response = await fetch(cfg.appsScriptUrl, {
+    const response = await fetch(cfg.appsScriptProxyUrl || '/api/ahur', {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
       body: JSON.stringify({ action, ...payload, accessToken })
     });
     let result;

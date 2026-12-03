@@ -1,42 +1,41 @@
-ARMAN'S HOME UTILITY REPAIR — GITHUB / VERCEL FOLDER
+ARMAN'S HOME UTILITY REPAIR — GITHUB / VERCEL DEPLOYMENT
 
 UPLOAD THE CONTENTS OF THIS FOLDER TO THE ROOT OF ONE GITHUB REPOSITORY.
-Do not upload only the ZIP file. Extract it first, then upload the contents.
+Do not upload only the ZIP file. Extract it and upload its CONTENTS (not the enclosing folder).
 
 PUBLIC WEBSITE FILES
-- index.html       Customer website: https://YOUR_VERCEL_DOMAIN/
-- admin.html       Admin website: https://YOUR_VERCEL_DOMAIN/admin.html
-- technician.html  Technician portal: https://YOUR_VERCEL_DOMAIN/technician.html
-- ahr-config.js    Shared public project configuration (fill in values later)
-- ahr-shared.js    Shared Supabase / Apps Script helper
+- index.html       Customer portal: /
+- admin.html       Admin portal: /admin.html
+- technician.html  Technician portal: /technician.html
+- ahr-config.js    Public Supabase URL/key + same-origin API path
+- ahr-shared.js    Shared Supabase connector for all portals
+- api/ahur.js      Vercel serverless proxy to Apps Script (prevents browser CORS issues)
 
-KEEP THESE FILE NAMES EXACTLY AS WRITTEN, INCLUDING LOWERCASE:
-ahr-config.js
-ahr-shared.js
-All three HTML pages load those exact paths from the same folder. Do not rename to AHR-CONFIG.js or AHR-SHARED.js.
+KEEP THESE FILENAMES EXACTLY AS WRITTEN, INCLUDING LOWERCASE.
 
 SETUP-ONLY FILES
-The setup/ folder contains:
-- armans_home_utility_repair_schema_v2.sql — run manually in Supabase SQL Editor
-- AHUR_Apps_Script_Code.gs — paste manually into Google Apps Script
-The .vercelignore file prevents the setup folder and this README from being published by Vercel. They remain in the GitHub repository.
+- setup/armans_home_utility_repair_schema_v2.sql
+- setup/AHUR_Apps_Script_Code.gs
+- setup/AHUR_Integration_Setup_README.md
+The .vercelignore keeps setup documentation and SQL from being published as public website files.
 
-NEXT STEPS AFTER UPLOADING
-1. Create a NEW Supabase project for Arman's Home Utility Repair.
-2. Run setup/armans_home_utility_repair_schema_v2.sql in Supabase SQL Editor.
-3. Deploy setup/AHUR_Apps_Script_Code.gs as an Apps Script Web App; configure Script Properties using the integration guide from the original package.
-4. Edit ahr-config.js and fill in:
-   - supabaseUrl
-   - supabaseAnonKey (publishable/anon key only; NEVER service_role/secret key)
-   - appsScriptUrl
-   - customerPortalUrl = https://YOUR_VERCEL_DOMAIN/
-   - adminPortalUrl = https://YOUR_VERCEL_DOMAIN/admin.html
-   - technicianPortalUrl = https://YOUR_VERCEL_DOMAIN/technician.html
-5. Replace YOUR_VERCEL_DOMAIN with the actual HTTPS Vercel domain.
-6. Commit changes. Vercel should redeploy automatically.
+VERCEL ENVIRONMENT VARIABLE REQUIRED
+Open Vercel > your project > Settings > Environment Variables. Add:
+
+Name:  AHUR_APPS_SCRIPT_URL
+Value: the deployed Google Apps Script Web App URL ending in /exec
+
+Use Production, Preview and Development environments as appropriate, then redeploy.
+Do NOT put any Supabase service_role/secret key in Vercel browser files or GitHub.
+The Supabase service_role key remains in Google Apps Script Script Properties only.
+
+SUPABASE BROWSER CONFIG
+ahr-config.js already contains the Supabase Project URL and publishable key.
+The Apps Script URL is intentionally NOT stored in ahr-config.js; Vercel's server-side
+/api/ahur route reads it from AHUR_APPS_SCRIPT_URL and forwards allowed OTP/staff actions.
 
 IMPORTANT
-- SQL and Apps Script files do not run just because they are in GitHub.
-- Never put Supabase service_role/secret keys in a browser file or share them in chat.
-- Create the first admin role only through the trusted SQL step in the full setup guide.
-- Test RLS and all three roles before using real customer data.
+- SQL and Apps Script files do not execute just because they are stored in GitHub.
+- The Supabase schema V2 has already been run in the project according to the setup progress.
+- After setting the Vercel environment variable, redeploy before testing OTP.
+- Verify registration, OTP expiry/resend limits, user roles and RLS before using real data.
