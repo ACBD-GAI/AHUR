@@ -129,6 +129,6 @@
   window.AHUR = {
     config: cfg, client, isConfigured: configured && !!client, bootError, getRoles, getProfile, post,
     statusToLabel, labelToStatus, requestNo, uploadRequestFile, signedFileUrl,
-    formatPhilippineDate, errorText
+    formatPhilippineDate, errorText: errText
   };
 })();
