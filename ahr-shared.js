@@ -4,13 +4,20 @@
   const cfg = window.AHUR_CONFIG || {};
   const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
   let client = null;
-  if (configured) {
-    if (!window.supabase?.createClient) {
-      console.error('Supabase JS library did not load.');
-    } else {
+  let bootError = '';
+  if (!configured) {
+    bootError = 'Supabase configuration is missing. Check that ahr-config.js is present in the repository root.';
+  } else if (!window.supabase?.createClient) {
+    bootError = 'The Supabase JavaScript library did not load from either jsDelivr or unpkg. Check the network/CDN access.';
+    console.error(bootError);
+  } else {
+    try {
       client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
+    } catch (error) {
+      bootError = 'Supabase client creation failed: ' + (error?.message || String(error));
+      console.error(bootError, error);
     }
   }
   const errText = e => e?.message || String(e || 'Unknown error');
@@ -120,7 +127,7 @@
   }
   if (client) client.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') setTimeout(showPasswordSetup, 0); });
   window.AHUR = {
-    config: cfg, client, isConfigured: configured, getRoles, getProfile, post,
+    config: cfg, client, isConfigured: configured && !!client, bootError, getRoles, getProfile, post,
     statusToLabel, labelToStatus, requestNo, uploadRequestFile, signedFileUrl,
     formatPhilippineDate, errorText
   };

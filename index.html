@@ -9,8 +9,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ahr-config.js"></script>
-<script src="ahr-shared.js"></script>
+<script>
+  // Brave Shields, network filtering, or a CDN failure can prevent the first SDK from loading.
+  // Use unpkg as a fallback before loading AHUR_CONFIG and AHUR_SHARED.
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+  }
+</script>
+<script src="./ahr-config.js?v=20261203-2"></script>
+<script src="./ahr-shared.js?v=20261203-2"></script>
   <style>
     :root {
       --ink: #183331;
@@ -784,7 +791,7 @@
       throw new Error('Supabase browser configuration did not load. Check that ahr-config.js is in the repository root.');
     }
     if (!window.AHUR?.isConfigured || !window.AHUR?.client || !supabaseClient) {
-      throw new Error('The Supabase connection did not initialize. Check that the Supabase JavaScript library and ahr-shared.js loaded, then refresh the page.');
+      throw new Error(window.AHUR?.bootError || 'The Supabase connection did not initialize. Confirm ahr-shared.js and the Supabase library loaded from the repository root.');
     }
     if (!APP_CONFIG.appsScriptUrl) {
       throw new Error('The Apps Script API route is not configured.');

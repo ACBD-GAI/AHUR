@@ -143,8 +143,15 @@
 <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modalContent"></div></div>
 <div class="toast-wrap" id="toastWrap"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="ahr-config.js"></script>
-<script src="ahr-shared.js"></script>
+<script>
+  // Brave Shields, network filtering, or a CDN failure can prevent the first SDK from loading.
+  // Use unpkg as a fallback before loading AHUR_CONFIG and AHUR_SHARED.
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    document.write('<script src="https://unpkg.com/@supabase/supabase-js@2"><\/script>');
+  }
+</script>
+<script src="./ahr-config.js?v=20261203-2"></script>
+<script src="./ahr-shared.js?v=20261203-2"></script>
 <script>
 // DEMO ONLY: Local sample data. Live authentication and database actions will be connected after UI approval.
 const USE_DEMO_MODE = !window.AHUR?.isConfigured;
