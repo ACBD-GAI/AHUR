@@ -771,7 +771,9 @@
         });
       }
     }
-    initializeApp();
+    // Session restoration is handled by the schema-aligned shared connector below.
+    // Do not run the legacy initializer here; its older profile field list does not
+    // match schema v2.
 
     // Close authentication dialog when clicking its dimmed backdrop.
     document.getElementById("authOverlay").addEventListener("click", e => { if (e.target.id === "authOverlay") closeAuth(); });
