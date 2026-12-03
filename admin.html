@@ -265,7 +265,7 @@ function csvDownload(filename,rows){const csv=rows.map(row=>row.map(v=>'"'+Strin
 function exportRequests(){csvDownload('armans-service-requests-demo.csv',[['Request ID','Customer','Phone','Email','Service','Location','Date','Time','Status','Technician','Description'],...requests.map(r=>[r.id,r.customer,r.phone,r.email,r.service,r.location,r.date,r.time,r.status,r.technician,r.description])]);}
 function exportTable(type){if(type==='quotes')csvDownload('armans-quotations-demo.csv',[['Quote ID','Request','Customer','Amount','Valid Until','Status'],...quotes.map(q=>[q.id,q.request,q.customer,q.amount,q.valid,q.status])]);if(type==='customers')csvDownload('armans-customers-demo.csv',[['Name','Phone','Email','Request Count','Last Service'],...customers.map(c=>[c.name,c.phone,c.email,c.count,c.last])]);if(type==='payments')csvDownload('armans-payments-demo.csv',[['Payment ID','Request','Customer','Method','Amount','Date','Status'],...payments.map(p=>[p.id,p.request,p.customer,p.method,p.amount,p.date,p.status])]);if(type==='audit')csvDownload('armans-activity-log-demo.csv',[['Time','Staff','Action','Record','Details'],...audit]);}
 function exportReport(){csvDownload('armans-monthly-summary-demo.csv',[['Metric','Value'],['Requests received',42],['Completed jobs',31],['Completion rate','73.8%'],['Gross collections',18450],['Pending balances',4200],[],['Service','Requests'],['Electrical',14],['Plumbing',11],['Appliance repair',8],['Carpentry',5],['General repair',4]]);}
-// Production integration notes: use Supabase Auth for staff login; fetch roles from user_roles;
+// Production integration notes: Supabase Auth handles passwords; staff access is determined by admins and technician_profiles tables;
 // enforce every permission through RLS / server-side functions. Never place service_role keys in this HTML.
 </script>
 <script>
@@ -292,7 +292,7 @@ function exportReport(){csvDownload('armans-monthly-summary-demo.csv',[['Metric'
      db().from('profiles').select('id,full_name,contact_no,account_status'),
      db().from('profile_private').select('user_id,email'),
      db().from('services').select('id,name,description,pricing_mode,base_price,is_active,category_id,display_order,category:service_categories(name)').order('display_order'),
-     db().from('user_roles').select('user_id').eq('role','technician'),
+     db().from('technician_profiles').select('user_id'),
      db().from('quotes').select('*').order('created_at',{ascending:false}),
      db().from('quote_items').select('*'),
      db().from('payments').select('*').order('created_at',{ascending:false}),
@@ -300,7 +300,7 @@ function exportReport(){csvDownload('armans-monthly-summary-demo.csv',[['Metric'
      db().from('technician_profiles').select('*'),
      db().from('job_appointments').select('*').in('status',['scheduled','confirmed']).order('starts_at')
    ]);
-   for(const [res,label] of [[rq,'requests'],[pr,'profiles'],[pv,'private profiles'],[sr,'services'],[roleRows,'staff roles'],[qt,'quotations'],[qi,'quote items'],[py,'payments'],[au,'audit logs'],[tp,'technician profiles'],[ja,'appointments']])if(res.error)throw new Error(`Unable to load ${label}: ${res.error.message}`);
+   for(const [res,label] of [[rq,'requests'],[pr,'profiles'],[pv,'private profiles'],[sr,'services'],[roleRows,'technician records'],[qt,'quotations'],[qi,'quote items'],[py,'payments'],[au,'audit logs'],[tp,'technician profiles'],[ja,'appointments']])if(res.error)throw new Error(`Unable to load ${label}: ${res.error.message}`);
    const profileMap=new Map((pr.data||[]).map(x=>[x.id,x]));
    const emailMap=new Map((pv.data||[]).map(x=>[x.user_id,x.email]));
    const techIds=(roleRows.data||[]).map(x=>x.user_id);

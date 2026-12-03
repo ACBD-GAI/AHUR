@@ -21,11 +21,20 @@
     }
   }
   const errText = e => e?.message || String(e || 'Unknown error');
+  // Staff access is determined by separate membership tables.
+  // Customers have neither an admins row nor a technician_profiles row.
   async function getRoles(userId) {
     if (!client || !userId) return [];
-    const { data, error } = await client.from('user_roles').select('role').eq('user_id', userId);
-    if (error) throw error;
-    return (data || []).map(x => x.role);
+    const [adminResult, technicianResult] = await Promise.all([
+      client.from('admins').select('user_id').eq('user_id', userId).eq('is_active', true).maybeSingle(),
+      client.from('technician_profiles').select('user_id').eq('user_id', userId).maybeSingle()
+    ]);
+    if (adminResult.error) throw adminResult.error;
+    if (technicianResult.error) throw technicianResult.error;
+    const roles = [];
+    if (adminResult.data) roles.push('admin');
+    if (technicianResult.data) roles.push('technician');
+    return roles;
   }
   async function getProfile(userId) {
     if (!client || !userId) return null;
