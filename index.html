@@ -796,7 +796,7 @@
       try{
         await AHUR.post('resetPasswordWithOtp',{email,otp,newPassword:password});
         const wasSignedIn=!!currentUser;window.closePasswordReset();
-        if(wasSignedIn){stopCustomerLiveUpdates();await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');}
+        if(wasSignedIn){stopCustomerLiveUpdates();await c().auth.signOut({ scope: 'local' });currentUser=null;updateAuthUI();showView('home');}
         else{const loginEmail=document.getElementById('loginEmail');if(loginEmail)loginEmail.value=email;if(!document.getElementById('authOverlay').classList.contains('show'))openAuth('login');setAuthMode('login');}
         toast('Password updated. Please sign in with your new password.');
       }catch(error){document.getElementById('passwordResetStatus').textContent=error.message||'Could not update the password.';}
@@ -804,9 +804,9 @@
     };
     async function loadProfile(user){
       const roles=await AHUR.getRoles(user.id);
-      if(roles.includes('admin')){await c().auth.signOut();window.location.href=AHUR.config.adminPortalUrl||'/admin.html';return;}
+      if(roles.includes('admin')){await c().auth.signOut({ scope: 'local' });window.location.href=AHUR.config.adminPortalUrl||'/admin.html';return;}
       const p=await AHUR.getProfile(user.id);
-      if(p?.account_status==='suspended'||p?.account_status==='closed'){await c().auth.signOut();throw new Error('This account is not active. Please contact the administrator.');}
+      if(p?.account_status==='suspended'||p?.account_status==='closed'){await c().auth.signOut({ scope: 'local' });throw new Error('This account is not active. Please contact the administrator.');}
       currentUser={id:user.id,name:p?.full_name||user.user_metadata?.full_name||user.email,contact_no:p?.contact_no||'',birth_date:p?.birth_date||'',email:user.email};
       updateAuthUI();
       startCustomerAccountLiveUpdates();
@@ -820,7 +820,7 @@
     window.backToRegister=function(){pendingRegistration=null;document.getElementById('otpPanel').style.display='none';document.getElementById('authMain').style.display='block';setAuthMode('register');};
     window.resendOtp=async function(){try{requireLive();if(!pendingRegistration)throw new Error('Start registration again.');await AHUR.post('sendOtp',{email:pendingRegistration.email,name:pendingRegistration.name});toast('A new verification code was requested.');}catch(e){toast(e.message,'error');}};
     window.login=async function(event){event.preventDefault();try{requireLive();const email=document.getElementById('loginEmail').value.trim().toLowerCase(),password=document.getElementById('loginPassword').value;setBusy('loginSubmit',true,'Signing in…');const {data,error}=await c().auth.signInWithPassword({email,password});if(error)throw error;await loadProfile(data.user);document.getElementById('loginForm').reset();closeAuth();await loadServices();toast('Signed in successfully.');showView('home');}catch(e){toast(e.message||'Sign-in failed.','error');}finally{setBusy('loginSubmit',false);}};
-    window.logout=async function(){try{stopCustomerLiveUpdates();if(isLive())await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}catch(e){toast(e.message||'Could not sign out.','error');}};
+    window.logout=async function(){try{stopCustomerLiveUpdates();if(isLive())await c().auth.signOut({ scope: 'local' });currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}catch(e){toast(e.message||'Could not sign out.','error');}};
     function updateAuthUI(){const signed=!!currentUser;document.getElementById('guestActions').style.display=signed?'none':'flex';document.getElementById('userActions').style.display=signed?'flex':'none';document.getElementById('headerUserName').textContent=signed?(currentUser.name||'My account').split(' ')[0]:'My account';document.getElementById('welcomeTitle').innerHTML=signed?`Welcome home,<br>${esc((currentUser.name||'there').split(' ')[0])}.`:'A better day starts<br>with a well-kept home.';document.getElementById('welcomeSubtitle').textContent=signed?'What would you like to ask us about your home?':'Send a repair inquiry and coordinate directly with our service administrator.';document.getElementById('homeStats').style.display=signed?'grid':'none';refreshHome();}
     async function getRequests(){if(!currentUser)return [];requireLive();const {data,error}=await c().from('service_requests').select('id,request_no,customer_id,service_id,issue_title,issue_description,urgency,address_line,barangay,city_municipality,province,preferred_date,preferred_time_slot,status,created_at,updated_at,service:services(name,category:service_categories(name))').eq('customer_id',currentUser.id).order('created_at',{ascending:false});if(error)throw error;return (data||[]).map(r=>({...r,service_type:r.service?.name||'Home repair',description:r.issue_description,service_address:[r.address_line,r.barangay,r.city_municipality,r.province].filter(Boolean).join(', '),preferred_time:({morning:'Morning',afternoon:'Afternoon',evening:'Evening',anytime:'Flexible'})[r.preferred_time_slot]||'To be discussed',display_no:AHUR.requestNo(r)}));}
     window.submitBooking=async function(event){

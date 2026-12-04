@@ -314,8 +314,8 @@ window.go=view=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggl
 document.querySelectorAll('.nav button[data-view]').forEach(button=>button.addEventListener('click',()=>window.go(button.dataset.view)));
 
 async function verifyOwner(user){const roles=await AHUR.getRoles(user.id);if(!roles.includes('admin'))throw new Error('This account is not an active owner administrator in public.admins.');const p=await AHUR.getProfile(user.id);if(p?.account_status!=='active')throw new Error('Your profile is not active in public.profiles.');owner={id:user.id,email:user.email,name:p.full_name||user.email};$('ownerName').textContent='ARTECHMAN Owner';$('sideOwner').textContent='ARTECHMAN Owner';$('greeting').textContent='Welcome back Admin';}
-async function signIn(event){event?.preventDefault();try{needLive();$('loginStatus').textContent='Signing in…';const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;const {data,error}=await db().auth.signInWithPassword({email,password});if(error)throw error;await verifyOwner(data.user);$('loginScreen').style.display='none';$('app').classList.add('show');startAdminLiveUpdates();$('loginForm').reset();toast('Welcome to your owner workspace.');try{await loadAll();}catch(loadError){console.error('ARTECHMAN admin data refresh failed after sign-in:',loadError);toast('Signed in, but some dashboard data could not load. Use Refresh to retry.','error');}}catch(e){$('loginStatus').textContent=e.message||'Sign-in failed.';if(live()&&!owner)await db().auth.signOut();owner=null;}}
-window.signOut=async()=>{try{stopAdminLiveUpdates();if(live())await db().auth.signOut();owner=null;$('app').classList.remove('show');$('loginScreen').style.display='grid';$('loginPassword').value='';}catch(e){toast(e.message,'error');}};
+async function signIn(event){event?.preventDefault();try{needLive();$('loginStatus').textContent='Signing in…';const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value;const {data,error}=await db().auth.signInWithPassword({email,password});if(error)throw error;await verifyOwner(data.user);$('loginScreen').style.display='none';$('app').classList.add('show');startAdminLiveUpdates();$('loginForm').reset();toast('Welcome to your owner workspace.');try{await loadAll();}catch(loadError){console.error('ARTECHMAN admin data refresh failed after sign-in:',loadError);toast('Signed in, but some dashboard data could not load. Use Refresh to retry.','error');}}catch(e){$('loginStatus').textContent=e.message||'Sign-in failed.';if(live()&&!owner)await db().auth.signOut({ scope: 'local' });owner=null;}}
+window.signOut=async()=>{try{stopAdminLiveUpdates();if(live())await db().auth.signOut({ scope: 'local' });owner=null;$('app').classList.remove('show');$('loginScreen').style.display='grid';$('loginPassword').value='';}catch(e){toast(e.message,'error');}};
 let passwordResetEmailLocked=false;
 window.openPasswordReset=function(requireSignedIn=false){
   if(requireSignedIn&&!owner){toast('Sign in to change the owner password.','error');return;}
@@ -589,7 +589,7 @@ async function initializeAdmin(){
   $('app').classList.remove('show');
   // Only clear a session when the owner membership/profile is explicitly inactive.
   if(live()&&(/not an active owner administrator|profile is not active/i.test(e.message||''))){
-   try{await db().auth.signOut();}catch(signOutError){console.warn('Could not clear inactive owner session:',signOutError);}
+   try{await db().auth.signOut({ scope: 'local' });}catch(signOutError){console.warn('Could not clear inactive owner session:',signOutError);}
   }
  }finally{
   document.body.classList.remove('auth-restoring');
