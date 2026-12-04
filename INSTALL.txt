@@ -1,26 +1,16 @@
-ARTECHMAN BRANDING UPDATE
+ARTECHMAN — THEME-MATCHED BRANDING UPDATE
 
-NEW COMPANY NAME
-ARTECHMAN
+FILES
+- index.html — customer portal with theme-matched ARTECHMAN icon and wordmark.
+- admin.html — owner portal with the same theme-matched branding. The admin login heading and signed-in dashboard greeting both read “Welcome back Admin”.
+- artechman-symbol.png — app icon used by both portals and as the browser-tab icon.
+- artechman-logo.png — horizontal ARTECHMAN wordmark for other business uses.
 
-TAGLINE
-PRESTIGE ELECTRONIC SOLUTION
+DEPLOY
+1. Back up your current GitHub/Vercel files.
+2. Replace the root index.html and admin.html with these versions.
+3. Upload artechman-symbol.png to the same root folder as both HTML files.
+4. Deploy/redeploy Vercel, then hard-refresh the browser.
 
-FILES INCLUDED
-- index.html: customer portal with updated ARTECHMAN name, symbol, tagline and browser-tab icon.
-- admin.html: owner portal with matching branding and browser-tab icon.
-- artechman-symbol.png: compact icon used by both HTML files.
-- artechman-logo.png: full enhanced circular logo for other branding uses.
-
-VERCEL / GITHUB DEPLOYMENT
-1. Back up the current repository files.
-2. Upload index.html and admin.html to the same project root where the current files are located, replacing the old files.
-3. Upload artechman-symbol.png and artechman-logo.png to that same root. Do not rename artechman-symbol.png; both portal pages reference that exact path.
-4. Keep ahr-config.js, ahr-shared.js, api/ahur.js, and the existing Supabase settings unchanged.
-5. Commit/push the files and redeploy the Vercel project.
-6. Check both the customer page and /admin.html after deployment.
-
-SCOPE / SAFETY
-This is a branding-only update. It does not modify database tables, Supabase configuration, API routes, authentication, inquiry handling, payments, reports, or portal functions. The existing inline JavaScript contents were compared and are unchanged. JavaScript syntax checks passed.
-
-The live Vercel site was not deployed or tested from this package creation.
+SCOPE
+No Supabase configuration, authentication flow, customer workflow, admin workflow, or data handling was intentionally changed. The HTML changes are limited to logo sizing/presentation and admin greeting text.
