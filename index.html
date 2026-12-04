@@ -49,8 +49,8 @@
       position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px);
     }
     .brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
-    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; background: var(--green-dark); color: var(--lime); border-radius: 14px; }
-    .brand-mark img { width: 100%; height: 100%; display: block; object-fit: cover; padding: 0; border-radius: inherit; }
+    .brand-mark { width: 64px; height: 64px; display: grid; place-items: center; background: transparent; color: #fff; border-radius: 50%; overflow: visible; flex: 0 0 auto; }
+    .brand-mark img { width: 100%; height: 100%; display: block; object-fit: contain; padding: 0; border-radius: 50%; }
     .brand-name { font: 800 15px/1.1 'Manrope', sans-serif; letter-spacing: -.35px; }
     .brand-sub { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; margin-top: 5px; text-transform: uppercase; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
@@ -163,7 +163,7 @@
     .auth-card { width: min(100%, 510px); background: white; border-radius: 24px; box-shadow: 0 25px 80px rgba(0,0,0,.24); padding: 29px; max-height: calc(100vh - 40px); overflow-y: auto; position: relative; }
     .auth-close { position: absolute; right: 17px; top: 16px; border: 0; background: #f1f4f0; width: 33px; height: 33px; border-radius: 10px; color: var(--ink-soft); font-size: 18px; }
     .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 23px; }
-    .auth-brand .brand-mark { width: 38px; height: 38px; }
+    .auth-brand .brand-mark { width: 60px; height: 60px; }
     .auth-title { font-size: 26px; margin: 0 0 7px; }
     .auth-subtitle { color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 20px; }
     .auth-tabs { display: flex; padding: 4px; background: #f2f5f1; border-radius: 12px; margin-bottom: 20px; }
@@ -198,7 +198,8 @@
       .topbar { height: 68px; padding: 0 17px; }
       .brand-name { font-size: 13px; }
       .brand-sub { font-size: 8px; }
-      .brand-mark { width: 38px; height: 38px; }
+      .brand-mark { width: 50px; height: 50px; }
+      .auth-brand .brand-mark { width: 48px; height: 48px; }
       .top-actions .text-btn { display: none; }
       .top-actions .primary-btn { padding: 10px 12px; font-size: 11px; }
       .main-wrap { padding: 24px 16px 95px; }
@@ -239,7 +240,7 @@
   <div class="app-shell">
     <header class="topbar">
       <button class="brand" onclick="showView('home')" aria-label="Go to home">
-        <span class="brand-mark"><img src="./artechman-symbol.png" alt="ARTECHMAN logo"></span>
+        <span class="brand-mark"><img src="./artechman-logo.png" alt="ARTECHMAN logo"></span>
         <span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">Prestige Electronic Solution</span></span>
       </button>
       <div class="top-actions" id="guestActions">
@@ -324,7 +325,7 @@
   <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
-      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-symbol.png" alt="ARTECHMAN logo"></span><span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
+      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-logo.png" alt="ARTECHMAN logo"></span><span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
       <div id="authMain">
         <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home service inquirys.</p>
         <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
