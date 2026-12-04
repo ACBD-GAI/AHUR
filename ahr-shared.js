@@ -52,7 +52,7 @@
   };
   const statusToLabel = s => statusLabels[String(s || '').toLowerCase()] || String(s || 'Submitted');
   const labelToStatus = label => Object.entries(statusLabels).find(([,v]) => v === label)?.[0] || String(label || '').toLowerCase().replace(/\s+/g,'_');
-  const requestNo = row => `AHUR-${new Date(row.created_at || Date.now()).getFullYear()}-${String(row.request_no || '').padStart(5,'0')}`;
+  const requestNo = row => `ARTECHMAN-${new Date(row.created_at || Date.now()).getFullYear()}-${String(row.request_no || '').padStart(5,'0')}`;
   async function uploadRequestFile(requestId, file, kind = 'issue_photo') {
     if (!client) throw new Error('Supabase is not configured.');
     const { data: { user } } = await client.auth.getUser();

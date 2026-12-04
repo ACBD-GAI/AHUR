@@ -18,7 +18,7 @@
   }
 </script>
 <script src="./ahr-config.js?v=single-owner-20261204-2"></script>
-<script src="./ahr-shared.js?v=single-owner-20261204-2"></script>
+<script src="./ahr-shared.js?v=artechman-live-20261204-1"></script>
   <style>
     :root {
       --ink: #183331;
@@ -48,7 +48,7 @@
       padding: 0 5.4%; background: rgba(255,255,255,.92); border-bottom: 1px solid var(--line);
       position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px);
     }
-    .brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
+    .brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
     .brand-mark { width: 64px; height: 64px; display: grid; place-items: center; background: transparent; color: #fff; border-radius: 50%; overflow: visible; flex: 0 0 auto; }
     .brand-mark img { width: 100%; height: 100%; display: block; object-fit: contain; padding: 0; border-radius: 50%; }
     .brand-name { font: 800 15px/1.1 'Manrope', sans-serif; letter-spacing: -.35px; }
@@ -239,10 +239,10 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <button class="brand" onclick="showView('home')" aria-label="Go to home">
+      <a class="brand" href="./" onclick="showView('home'); return false;" aria-label="ARTECHMAN home">
         <span class="brand-mark"><img src="./artechman-chip-white.png" alt=""></span>
         <span class="brand-copy"><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span>
-      </button>
+      </a>
       <div class="top-actions" id="guestActions">
         <button class="text-btn" onclick="openAuth('login')">Sign in</button>
         <button class="primary-btn" onclick="openAuth('register')">Create account <span>↗</span></button>
@@ -387,6 +387,7 @@
     'use strict';
     const c=()=>window.AHUR?.client;
     let currentUser=null, pendingRegistration=null, currentFilter='All', serviceRows=[], requestRows=[];
+    let activeRequestId=null, activeRequestChannel=null, customerAccountChannel=null, customerLivePollTimer=null, lastCustomerListPoll=0;
     const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const money=v=>'₱'+Number(v||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
     const date=v=>{if(!v)return 'Not specified';const d=new Date(String(v).length===10?v+'T00:00:00':v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('en-PH',{year:'numeric',month:'short',day:'numeric'});};
@@ -395,6 +396,74 @@
     const isLive=()=>Boolean(window.AHUR?.isConfigured&&c());
     function requireLive(){if(!isLive())throw new Error(window.AHUR?.bootError||'The service is unavailable. Please try again later.');}
     function toast(message,type='success'){const wrap=document.getElementById('toastWrap');if(!wrap)return;const el=document.createElement('div');el.className='toast'+(type==='error'?' error':'');el.textContent=message;wrap.appendChild(el);setTimeout(()=>el.remove(),4000);}
+    function stopActiveInquiryRealtime(){
+      if(activeRequestChannel){c()?.removeChannel(activeRequestChannel);activeRequestChannel=null;}
+      activeRequestId=null;
+    }
+    function stopCustomerLiveUpdates(){
+      stopActiveInquiryRealtime();
+      if(customerAccountChannel){c()?.removeChannel(customerAccountChannel);customerAccountChannel=null;}
+      if(customerLivePollTimer){clearInterval(customerLivePollTimer);customerLivePollTimer=null;}
+      lastCustomerListPoll=0;
+    }
+    async function refreshCustomerMessages(id, payload=null){
+      if(!currentUser||activeRequestId!==id)return;
+      const {data,error}=await c().from('request_messages').select('id,sender_id,message,created_at').eq('request_id',id).order('created_at');
+      if(error)throw error;
+      const box=document.getElementById('customerMessageList');if(!box)return;
+      const rows=data||[];
+      box.innerHTML=rows.length?rows.map(m=>`<div class="message-bubble ${m.sender_id===currentUser.id?'mine':''}"><small>${m.sender_id===currentUser.id?'You':'ARTECHMAN'} · ${new Date(m.created_at).toLocaleString('en-PH',{timeZone:'Asia/Manila'})}</small><p>${esc(m.message)}</p></div>`).join(''):'<small>No messages yet.</small>';
+      box.scrollTop=box.scrollHeight;
+      const sender=payload?.new?.sender_id;
+      if(payload?.eventType==='INSERT'&&sender&&sender!==currentUser.id)toast('You have a new message from ARTECHMAN.');
+    }
+    async function refreshOpenCustomerInquiry(id){
+      if(!id||activeRequestId!==id||!document.getElementById('inquiryDetail'))return;
+      const draft=document.getElementById('inquiryMessageText')?.value||'';
+      const scroll=document.querySelector('#inquiryDetail .inquiry-detail-card')?.scrollTop||0;
+      await window.showRequestDetails(id,{keepChannel:true,messageDraft:draft,scrollTop:scroll});
+    }
+    function startCustomerInquiryRealtime(id){
+      stopActiveInquiryRealtime();
+      activeRequestId=id;
+      if(!currentUser||!isLive())return;
+      activeRequestChannel=c().channel('artechman-customer-inquiry-'+id)
+        .on('postgres_changes',{event:'*',schema:'public',table:'request_messages',filter:'request_id=eq.'+id},payload=>{
+          refreshCustomerMessages(id,payload).catch(e=>console.warn('Live customer message refresh failed:',e));
+        })
+        .on('postgres_changes',{event:'*',schema:'public',table:'quotes',filter:'request_id=eq.'+id},()=>{
+          refreshOpenCustomerInquiry(id).catch(e=>console.warn('Live quotation refresh failed:',e));
+        })
+        .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('ARTECHMAN Realtime unavailable; automatic polling remains active.');});
+    }
+    function startCustomerAccountLiveUpdates(){
+      if(!currentUser||!isLive())return;
+      if(customerAccountChannel)c().removeChannel(customerAccountChannel);
+      customerAccountChannel=c().channel('artechman-customer-requests-'+currentUser.id)
+        .on('postgres_changes',{event:'*',schema:'public',table:'service_requests',filter:'customer_id=eq.'+currentUser.id},async payload=>{
+          try{
+            await refreshHome();
+            if(document.getElementById('view-requests')?.classList.contains('active'))await renderAllRequests();
+            const requestId=payload.new?.id||payload.old?.id;
+            if(requestId&&requestId===activeRequestId)await refreshOpenCustomerInquiry(requestId);
+          }catch(e){console.warn('Live inquiry refresh failed:',e);}
+        })
+        .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('ARTECHMAN Realtime unavailable; automatic polling remains active.');});
+      if(!customerLivePollTimer){
+        customerLivePollTimer=setInterval(async()=>{
+          if(document.visibilityState!=='visible'||!currentUser||!isLive())return;
+          try{
+            if(activeRequestId)await refreshCustomerMessages(activeRequestId);
+            const now=Date.now();
+            if(now-lastCustomerListPoll>=15000){
+              lastCustomerListPoll=now;
+              await refreshHome();
+              if(document.getElementById('view-requests')?.classList.contains('active'))await renderAllRequests();
+            }
+          }catch(e){console.warn('Automatic customer refresh failed:',e);}
+        },5000);
+      }
+    }
     function setBusy(id,busy,label){const b=document.getElementById(id);if(!b)return;if(busy){b.dataset.oldHtml=b.innerHTML;b.disabled=true;b.textContent=label||'Please wait…';}else{b.disabled=false;if(b.dataset.oldHtml){b.innerHTML=b.dataset.oldHtml;delete b.dataset.oldHtml;}}}
     window.showView=function(name){if(['requests','profile'].includes(name)&&!currentUser){openAuth('login');toast('Sign in to view your inquiries.','error');return;}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));if(name==='home')refreshHome();if(name==='requests')renderAllRequests();if(name==='profile')renderProfile();window.scrollTo({top:0,behavior:'smooth'});};
     window.startBooking=function(service=''){if(!currentUser){openAuth('login');toast('Create an account or sign in before sending an inquiry.','error');return;}document.getElementById('bookingForm').reset();document.getElementById('serviceType').value=serviceRows.find(s=>s.name===service)?.id||'';document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});document.getElementById('contactNumber').value=currentUser.contact_no||'';showView('booking');};
@@ -408,6 +477,7 @@
       if(p?.account_status==='suspended'||p?.account_status==='closed'){await c().auth.signOut();throw new Error('This account is not active. Please contact the administrator.');}
       currentUser={id:user.id,name:p?.full_name||user.user_metadata?.full_name||user.email,contact_no:p?.contact_no||'',birth_date:p?.birth_date||'',email:user.email};
       updateAuthUI();
+      startCustomerAccountLiveUpdates();
     }
     async function loadServices(){requireLive();const {data,error}=await c().from('services').select('id,name,description,pricing_mode,base_price,category:service_categories(name,icon_key)').eq('is_active',true).order('display_order').order('name');if(error)throw error;serviceRows=data||[];
       const select=document.getElementById('serviceType');const old=select.value;select.innerHTML='<option value="">Choose a service</option>'+serviceRows.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');if(serviceRows.some(s=>s.id===old))select.value=old;
@@ -418,7 +488,7 @@
     window.backToRegister=function(){pendingRegistration=null;document.getElementById('otpPanel').style.display='none';document.getElementById('authMain').style.display='block';setAuthMode('register');};
     window.resendOtp=async function(){try{requireLive();if(!pendingRegistration)throw new Error('Start registration again.');await AHUR.post('sendOtp',{email:pendingRegistration.email,name:pendingRegistration.name});toast('A new verification code was requested.');}catch(e){toast(e.message,'error');}};
     window.login=async function(event){event.preventDefault();try{requireLive();const email=document.getElementById('loginEmail').value.trim().toLowerCase(),password=document.getElementById('loginPassword').value;setBusy('loginSubmit',true,'Signing in…');const {data,error}=await c().auth.signInWithPassword({email,password});if(error)throw error;await loadProfile(data.user);document.getElementById('loginForm').reset();closeAuth();await loadServices();toast('Signed in successfully.');showView('home');}catch(e){toast(e.message||'Sign-in failed.','error');}finally{setBusy('loginSubmit',false);}};
-    window.logout=async function(){try{if(isLive())await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}catch(e){toast(e.message||'Could not sign out.','error');}};
+    window.logout=async function(){try{stopCustomerLiveUpdates();if(isLive())await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}catch(e){toast(e.message||'Could not sign out.','error');}};
     function updateAuthUI(){const signed=!!currentUser;document.getElementById('guestActions').style.display=signed?'none':'flex';document.getElementById('userActions').style.display=signed?'flex':'none';document.getElementById('headerUserName').textContent=signed?(currentUser.name||'My account').split(' ')[0]:'My account';document.getElementById('welcomeTitle').innerHTML=signed?`Welcome home,<br>${esc((currentUser.name||'there').split(' ')[0])}.`:'A better day starts<br>with a well-kept home.';document.getElementById('welcomeSubtitle').textContent=signed?'What would you like to ask us about your home?':'Send a repair inquiry and coordinate directly with our service administrator.';document.getElementById('homeStats').style.display=signed?'grid':'none';refreshHome();}
     async function getRequests(){if(!currentUser)return [];requireLive();const {data,error}=await c().from('service_requests').select('id,request_no,customer_id,service_id,issue_title,issue_description,urgency,address_line,barangay,city_municipality,province,preferred_date,preferred_time_slot,status,created_at,updated_at,service:services(name,category:service_categories(name))').eq('customer_id',currentUser.id).order('created_at',{ascending:false});if(error)throw error;return (data||[]).map(r=>({...r,service_type:r.service?.name||'Home repair',description:r.issue_description,service_address:[r.address_line,r.barangay,r.city_municipality,r.province].filter(Boolean).join(', '),preferred_time:({morning:'Morning',afternoon:'Afternoon',evening:'Evening',anytime:'Flexible'})[r.preferred_time_slot]||'To be discussed',display_no:AHUR.requestNo(r)}));}
     window.submitBooking=async function(event){
@@ -480,11 +550,29 @@
     window.cancelRequest=async function(id){if(!confirm('Cancel this inquiry?'))return;try{const {error}=await c().rpc('customer_cancel_request',{p_request_id:id,p_reason:'Cancelled by customer'});if(error)throw error;toast('Inquiry cancelled.');await renderAllRequests();await refreshHome();}catch(e){toast(e.message||'Could not cancel inquiry.','error');}};
     window.renderProfile=function(){if(!currentUser)return;document.getElementById('profileAvatar').textContent=String(currentUser.name||'A').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();document.getElementById('profileName').textContent=currentUser.name;document.getElementById('profileEmail').textContent=currentUser.email;document.getElementById('profileContact').value=currentUser.contact_no||'';document.getElementById('profileBirthDate').value=currentUser.birth_date||'';};
     window.saveProfile=async function(event){event.preventDefault();try{const contact=document.getElementById('profileContact').value.trim(),birth=document.getElementById('profileBirthDate').value;const [p,priv]=await Promise.all([c().from('profiles').update({contact_no:contact}).eq('id',currentUser.id),c().from('profile_private').update({birth_date:birth||null}).eq('user_id',currentUser.id)]);if(p.error)throw p.error;if(priv.error)throw priv.error;currentUser.contact_no=contact;currentUser.birth_date=birth;toast('Profile updated.');}catch(e){toast(e.message||'Could not update profile.','error');}};
-    window.showRequestDetails=async function(id){try{const r=(await getRequests()).find(x=>x.id===id);if(!r)throw new Error('Inquiry not found.');const [qres,mres,ares]=await Promise.all([c().from('quotes').select('id,version,status,total_amount,notes,valid_until,created_at').eq('request_id',id).order('version',{ascending:false}).limit(1).maybeSingle(),c().from('request_messages').select('id,sender_id,message,created_at').eq('request_id',id).order('created_at'),c().from('request_attachments').select('id,storage_path,original_file_name,attachment_kind,created_at').eq('request_id',id).order('created_at')]);if(qres.error)throw qres.error;if(mres.error)throw mres.error;if(ares.error)throw ares.error;const q=qres.data,messages=mres.data||[],attachments=ares.data||[];const ov=document.createElement('div');ov.className='inquiry-detail-overlay';ov.id='inquiryDetail';ov.innerHTML=`<div class="inquiry-detail-card"><button class="auth-close" onclick="document.getElementById('inquiryDetail').remove()">×</button><div class="eyebrow">${esc(r.display_no)}</div><h2>${esc(r.issue_title)}</h2><p>${esc(r.service_type)} · <span class="status ${statusClass(r.status)}">${esc(statusLabel(r.status))}</span></p><div class="detail-block"><b>Problem details</b><p>${esc(r.description)}</p><small>${esc(r.service_address)} · Preferred ${date(r.preferred_date)} · ${esc(r.preferred_time)}</small></div>${q?`<div class="detail-block"><b>Latest quotation · v${q.version}</b><h3>${money(q.total_amount)}</h3><p>${esc(q.notes||'No additional notes.')}</p><small>Status: ${esc(q.status)} · Valid until ${date(q.valid_until)}</small>${q.status==='sent'?`<div class="form-actions"><button class="danger-btn" onclick="respondQuote('${q.id}',false)">Decline</button><button class="primary-btn" onclick="respondQuote('${q.id}',true)">Approve quotation</button></div>`:''}</div>`:'<div class="detail-block"><b>Quotation</b><p>No quotation has been sent yet. The administrator will update this inquiry if pricing is needed.</p></div>'}<div class="detail-block"><b>Photos / attachments</b><div>${attachments.length?attachments.map(a=>`<button class="secondary-btn small-btn" onclick="openInquiryAttachment('${esc(a.storage_path)}')">${esc(a.original_file_name||'View attachment')}</button>`).join(' '):'<small>No attachments.</small>'}</div></div><div class="detail-block"><b>Messages with the administrator</b><div class="message-list">${messages.length?messages.map(m=>`<div class="message-bubble ${m.sender_id===currentUser.id?'mine':''}"><small>${m.sender_id===currentUser.id?'You':'Administrator'} · ${new Date(m.created_at).toLocaleString('en-PH')}</small><p>${esc(m.message)}</p></div>`).join(''):'<small>No messages yet.</small>'}</div><form onsubmit="sendInquiryMessage(event,'${r.id}')"><textarea id="inquiryMessageText" required maxlength="2000" placeholder="Ask a question or send more details…"></textarea><button class="primary-btn small-btn" type="submit">Send message</button></form></div></div>`;document.body.appendChild(ov);}catch(e){toast(e.message||'Could not load inquiry details.','error');}};
-    window.respondQuote=async function(id,approved){const note=approved?'Approved by customer':(prompt('Please tell us why you are declining this quotation (optional):')||'');try{const {error}=await c().rpc('customer_respond_to_quote',{p_quote_id:id,p_approved:approved,p_note:note});if(error)throw error;document.getElementById('inquiryDetail')?.remove();toast(approved?'Quotation approved.':'Your response was sent.');await renderAllRequests();await refreshHome();}catch(e){toast(e.message||'Could not send your quotation response.','error');}};
-    window.sendInquiryMessage=async function(event,id){event.preventDefault();const el=document.getElementById('inquiryMessageText'),message=el.value.trim();if(!message)return;try{const {error}=await c().from('request_messages').insert({request_id:id,sender_id:currentUser.id,message});if(error)throw error;document.getElementById('inquiryDetail')?.remove();toast('Message sent to the administrator.');showRequestDetails(id);}catch(e){toast(e.message||'Could not send your message.','error');}};
+    window.closeRequestDetails=function(){document.getElementById('inquiryDetail')?.remove();stopActiveInquiryRealtime();};
+    window.showRequestDetails=async function(id,options={}){try{
+      if(!options.keepChannel)stopActiveInquiryRealtime();
+      document.getElementById('inquiryDetail')?.remove();
+      const r=(await getRequests()).find(x=>x.id===id);if(!r)throw new Error('Inquiry not found.');
+      const [qres,mres,ares]=await Promise.all([
+        c().from('quotes').select('id,version,status,total_amount,notes,valid_until,created_at').eq('request_id',id).order('version',{ascending:false}).limit(1).maybeSingle(),
+        c().from('request_messages').select('id,sender_id,message,created_at').eq('request_id',id).order('created_at'),
+        c().from('request_attachments').select('id,storage_path,original_file_name,attachment_kind,created_at').eq('request_id',id).order('created_at')
+      ]);
+      if(qres.error)throw qres.error;if(mres.error)throw mres.error;if(ares.error)throw ares.error;
+      const q=qres.data,messages=mres.data||[],attachments=ares.data||[];
+      const ov=document.createElement('div');ov.className='inquiry-detail-overlay';ov.id='inquiryDetail';
+      ov.innerHTML=`<div class="inquiry-detail-card"><button class="auth-close" onclick="closeRequestDetails()">×</button><div class="eyebrow">${esc(r.display_no)}</div><h2>${esc(r.issue_title)}</h2><p>${esc(r.service_type)} · <span class="status ${statusClass(r.status)}">${esc(statusLabel(r.status))}</span></p><div class="detail-block"><b>Problem details</b><p>${esc(r.description)}</p><small>${esc(r.service_address)} · Preferred ${date(r.preferred_date)} · ${esc(r.preferred_time)}</small></div>${q?`<div class="detail-block"><b>Latest quotation · v${q.version}</b><h3>${money(q.total_amount)}</h3><p>${esc(q.notes||'No additional notes.')}</p><small>Status: ${esc(q.status)} · Valid until ${date(q.valid_until)}</small>${q.status==='sent'?`<div class="form-actions"><button class="danger-btn" onclick="respondQuote('${q.id}',false)">Decline</button><button class="primary-btn" onclick="respondQuote('${q.id}',true)">Approve quotation</button></div>`:''}</div>`:'<div class="detail-block"><b>Quotation</b><p>No quotation has been sent yet. The administrator will update this inquiry if pricing is needed.</p></div>'}<div class="detail-block"><b>Photos / attachments</b><div>${attachments.length?attachments.map(a=>`<button class="secondary-btn small-btn" onclick="openInquiryAttachment('${esc(a.storage_path)}')">${esc(a.original_file_name||'View attachment')}</button>`).join(' '):'<small>No attachments.</small>'}</div></div><div class="detail-block"><b>Messages with ARTECHMAN <small style="font-weight:500">· Live updates</small></b><div class="message-list" id="customerMessageList">${messages.length?messages.map(m=>`<div class="message-bubble ${m.sender_id===currentUser.id?'mine':''}"><small>${m.sender_id===currentUser.id?'You':'ARTECHMAN'} · ${new Date(m.created_at).toLocaleString('en-PH',{timeZone:'Asia/Manila'})}</small><p>${esc(m.message)}</p></div>`).join(''):'<small>No messages yet.</small>'}</div><form onsubmit="sendInquiryMessage(event,'${r.id}')"><textarea id="inquiryMessageText" required maxlength="2000" placeholder="Ask a question or send more details…"></textarea><button class="primary-btn small-btn" type="submit">Send message</button></form></div></div>`;
+      document.body.appendChild(ov);
+      if(options.messageDraft)document.getElementById('inquiryMessageText').value=options.messageDraft;
+      if(options.scrollTop)document.querySelector('#inquiryDetail .inquiry-detail-card').scrollTop=options.scrollTop;
+      if(!options.keepChannel)startCustomerInquiryRealtime(id);
+    }catch(e){toast(e.message||'Could not load inquiry details.','error');}};
+    window.respondQuote=async function(id,approved){const note=approved?'Approved by customer':(prompt('Please tell us why you are declining this quotation (optional):')||'');try{const {error}=await c().rpc('customer_respond_to_quote',{p_quote_id:id,p_approved:approved,p_note:note});if(error)throw error;closeRequestDetails();toast(approved?'Quotation approved.':'Your response was sent.');await renderAllRequests();await refreshHome();}catch(e){toast(e.message||'Could not send your quotation response.','error');}};
+    window.sendInquiryMessage=async function(event,id){event.preventDefault();const el=document.getElementById('inquiryMessageText'),message=el.value.trim();if(!message)return;const button=event.submitter;if(button)button.disabled=true;try{const {error}=await c().from('request_messages').insert({request_id:id,sender_id:currentUser.id,message});if(error)throw error;el.value='';await refreshCustomerMessages(id);toast('Message sent to ARTECHMAN.');}catch(e){toast(e.message||'Could not send your message.','error');}finally{if(button)button.disabled=false;}};
     window.openInquiryAttachment=async function(path){try{const url=await AHUR.signedFileUrl(path,300);window.open(url,'_blank','noopener');}catch(e){toast(e.message||'Could not open attachment.','error');}};
-    async function initialize(){try{requireLive();document.getElementById('yearNow').textContent=new Date().getFullYear();document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});document.getElementById('regBirthDate').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});await loadServices();const {data:{session}}=await c().auth.getSession();if(session?.user)await loadProfile(session.user);else updateAuthUI();c().auth.onAuthStateChange((event,sessionNow)=>{if(event==='SIGNED_OUT'||!sessionNow){currentUser=null;updateAuthUI();}});}catch(e){toast(e.message||'The customer portal could not connect.','error');}}
+    async function initialize(){try{requireLive();document.getElementById('yearNow').textContent=new Date().getFullYear();document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});document.getElementById('regBirthDate').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});await loadServices();const {data:{session}}=await c().auth.getSession();if(session?.user)await loadProfile(session.user);else updateAuthUI();c().auth.onAuthStateChange((event,sessionNow)=>{if(event==='SIGNED_OUT'||!sessionNow){stopCustomerLiveUpdates();currentUser=null;updateAuthUI();}});}catch(e){toast(e.message||'The customer portal could not connect.','error');}}
     document.getElementById('authOverlay').addEventListener('click',e=>{if(e.target.id==='authOverlay')closeAuth();});
     window.addEventListener('DOMContentLoaded',initialize); if(document.readyState!=='loading')initialize();
   })();

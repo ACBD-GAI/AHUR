@@ -1,34 +1,59 @@
-ARMAN'S HOME UTILITY REPAIR — SIMPLE ADMIN / TECHNICIAN ACCESS
+ARTECHMAN — LIVE MESSAGES + BRANDING UPDATE
 
-WHAT THIS SETUP DOES
-- Creates a dedicated public.admins table. It has user_id, email, full_name, is_active, created_at, created_by and notes.
-- Lets an owner add an existing Supabase Auth account to admins by inserting only its email in Table Editor. A trigger resolves user_id and full_name.
-- Continues using public.technician_profiles as the technician table because the Technician Portal, assignments and existing database policies already use it.
-- Adds/uses Admin > Technicians > Add Technician in admin.html.
-- Keeps all login passwords inside Supabase Auth. Never store passwords in admins/technician_profiles or SQL.
+WHAT THIS UPDATE DOES
+1. Adds Supabase Realtime listeners to the Admin Portal and Customer Portal. New messages appear in an open inquiry conversation without manually refreshing the page.
+2. Adds a 5-second automatic polling fallback for an open conversation. This still updates messages if the Realtime publication is not enabled or the socket disconnects.
+3. Keeps the conversation open after sending a message, clears the message box, and displays the newly sent message.
+4. Automatically refreshes customer inquiry status/schedule when the Admin changes the request (through Realtime, with a slower fallback list refresh).
+5. Replaces the displayed inquiry number prefix with ARTECHMAN (for example, ARTECHMAN-2026-00001). The underlying database request_no and UUID are not modified.
+6. Changes the displayed admin role label to “ARTECHMAN Owner” in the top bar and sidebar. It does not change the owner profile in Supabase.
+7. Changes Admin CSV export filenames to artechman-*.csv.
+8. Makes the ARTECHMAN logo/header in index.html a home link. Clicking it returns to the customer home view.
 
-FILES
-- AHUR_Admin_Technician_Tables_Migration.sql: run once in Supabase SQL Editor after schema V2.
-- admin.html: replace repository-root admin.html.
-- ahr-shared.js: replace repository-root ahr-shared.js.
-- AHUR_Apps_Script_Code.gs: replace Code.gs in the existing Apps Script project, Save, then Deploy > Manage deployments > Edit > New version > Deploy. Keep the existing Script Properties and /exec URL.
+FILES TO DEPLOY
+- index.html
+- admin.html
+- ahr-shared.js
+- artechman-symbol.png
+- artechman-chip-white.png
 
-INSTALL ORDER
-1. Run AHUR_Admin_Technician_Tables_Migration.sql ONCE in Supabase SQL Editor. Do not rerun schema V2.
-2. Open Table Editor > admins. The migration backfills any existing admin/dispatcher/finance/support roles from user_roles. If your account already had admin/dispatcher role, it should appear.
-3. If the admins table is empty: first create the owner's email/password in Supabase Authentication > Users. Then open Table Editor > admins > Insert row and enter the existing Auth email. The trigger fills user_id and full_name. Do not type a password in this table.
-4. Replace root admin.html and root ahr-shared.js in GitHub. Upload file contents to the repository root; do not upload this folder as a subfolder.
-5. Replace Apps Script Code.gs with AHUR_Apps_Script_Code.gs, Save, then deploy a new version of the existing Web App deployment. Keep all current Script Properties and the same /exec URL.
-6. Wait for Vercel Production deployment to complete.
-7. Sign in to /admin.html with the account whose email is listed in public.admins.
-8. Open Technicians > Add technician. Enter full name, contact number, email and specialization. The backend creates the Auth account and technician_profiles record, then sends a password-setup email.
+KEEP THESE EXISTING FILES / ROUTES
+- ahr-config.js (do not replace your Supabase URL or publishable key)
+- api/ahur.js and the current Vercel API folder
+- Apps Script deployment and its Script Properties
+- the existing Supabase schema and RLS policies
 
-NORMAL ACCOUNT MANAGEMENT
-- Admin access: add/remove the email's row in public.admins. Set is_active=false to suspend Admin access without deleting the login.
-- Technician access: use Admin > Technicians > Add Technician. The table is public.technician_profiles. Existing profile details are in public.profiles / profile_private.
-- Passwords are always managed by Supabase Auth. Do not add password columns to any public table.
+IMPORTANT: ENABLE SUPABASE REALTIME
+1. Open Supabase Dashboard → SQL Editor.
+2. Run ARTECHMAN_ENABLE_REALTIME.sql.
+3. The verification query should list service_requests, request_messages, quotes, and payments.
+4. Do not disable RLS or grant public access to make Realtime work. The existing RLS policies still control which rows each signed-in customer or owner may receive.
 
-SECURITY
-- Never put the Supabase service-role key in HTML, JavaScript, GitHub or client-accessible Vercel variables.
-- Keep SUPABASE_SERVICE_ROLE_KEY in Apps Script Script Properties only.
-- The Admin > Add Technician action requires a signed-in account whose user_id exists in public.admins and is_active=true.
+DEPLOYMENT
+1. Back up the current GitHub/Vercel files.
+2. Replace the five deployment files listed above in the project root. Keep the `api` folder structure unchanged.
+3. Run the Realtime SQL in Supabase.
+4. Commit/push and wait for Vercel deployment to finish.
+5. Hard-refresh both browser pages once to load the new scripts (Ctrl+Shift+R). After that, new messages should update automatically while a conversation is open.
+
+TEST
+1. Open the customer portal in one browser/profile and sign in as a customer.
+2. Open Admin Portal in a second browser/profile and sign in as the owner.
+3. Open the same inquiry conversation in both portals.
+4. Send a message from the customer. It should appear in Admin without refreshing. Send a reply from Admin; it should appear in the customer thread without refreshing.
+5. Close and reopen the inquiry to confirm the full message history is still present.
+
+REALTIME VS FALLBACK
+- Supabase Realtime is the near-instant path and requires the publication SQL above.
+- The fallback checks the open conversation every 5 seconds, so a new message should still show automatically if Realtime is unavailable.
+- If the two pages are not open to the same inquiry, opening that inquiry loads the latest messages directly from Supabase.
+
+SCOPE / SAFETY
+- No table data is cleared.
+- No RLS policy is disabled or weakened.
+- No user/admin accounts are changed.
+- No staff/technician functionality is added.
+- The browser still uses the existing internal window.AHUR JavaScript client namespace and `ahr-*.js` / `api/ahur.js` paths strictly for backward compatibility; those are implementation identifiers, not user-facing business branding. The visible business label and displayed inquiry numbers use ARTECHMAN.
+
+VALIDATION
+JavaScript syntax was checked for index.html, admin.html, and ahr-shared.js. This package has not been deployed to Vercel or tested against your live Supabase instance in this session.
