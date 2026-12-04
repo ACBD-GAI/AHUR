@@ -240,8 +240,8 @@
   <div class="app-shell">
     <header class="topbar">
       <button class="brand" onclick="showView('home')" aria-label="Go to home">
-        <span class="brand-mark"><img src="./artechman-logo.png" alt="ARTECHMAN logo"></span>
-        <span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">Prestige Electronic Solution</span></span>
+        <span class="brand-mark"><img src="./artechman-chip-white.png" alt=""></span>
+        <span class="brand-copy"><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span>
       </button>
       <div class="top-actions" id="guestActions">
         <button class="text-btn" onclick="openAuth('login')">Sign in</button>
@@ -260,7 +260,7 @@
         </div>
         <section class="hero">
           <div class="hero-content"><div class="eyebrow">Care for every corner</div><h1>Home fixes, handled.</h1><p>From leaking faucets to electrical concerns, tell us what needs attention and arrange a service inquiry in just a few steps.</p><button class="primary-btn" style="background:var(--lime);color:var(--green-dark)" onclick="startBooking()">Send an inquiry <span>↗</span></button></div>
-          <div class="hero-art"><div class="tool-circle"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 45 50 16l35 29v39H15V45Z"/><path d="M40 84V58h20v26"/><path d="M69 31V19h10v20"/><path d="m32 49 8 8 17-18"/></svg></div><div class="floating-tag">HOME CARE<span>ONE REQUEST AT A TIME</span></div></div>
+          <div class="hero-art" aria-hidden="true"><div class="tool-circle"><img class="hero-chip-mark" src="./artechman-chip-white.png" alt=""></div></div>
         </section>
         <div class="stats-row" id="homeStats" style="display:none">
           <div class="stat-card"><span>Total requests</span><strong id="statTotal">0</strong></div>
@@ -325,7 +325,7 @@
   <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
-      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-logo.png" alt="ARTECHMAN logo"></span><span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
+      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-chip-white.png" alt=""></span><span class="brand-copy"><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
       <div id="authMain">
         <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home service inquirys.</p>
         <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
@@ -359,6 +359,28 @@
 
 <style>
 .inquiry-detail-overlay{position:fixed;inset:0;z-index:1000;background:rgba(10,27,24,.58);display:grid;place-items:center;padding:16px;overflow:auto}.inquiry-detail-card{position:relative;background:#fff;width:min(100%,720px);max-height:calc(100vh - 32px);overflow:auto;border-radius:20px;padding:26px;box-shadow:0 20px 70px rgba(0,0,0,.22)}.inquiry-detail-card>p{color:var(--muted);font-size:12px}.detail-block{border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:12px}.detail-block>b{font-size:12px}.detail-block p{font-size:12px;line-height:1.55;margin:8px 0}.detail-block small{color:var(--muted);font-size:10px}.detail-block textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.message-list{display:grid;gap:8px;margin:12px 0}.message-bubble{background:#f2f6f2;border-radius:11px;padding:10px;max-width:90%}.message-bubble.mine{margin-left:auto;background:#e7f3ed}.message-bubble small{display:block;margin-bottom:5px}.message-bubble p{white-space:pre-wrap}.detail-block .form-actions{margin-top:12px;display:flex;gap:8px;justify-content:flex-end}
+
+/* ARTECHMAN clean brand lockup: original charcoal chip emblem + stacked wordmark. */
+.topbar .brand { gap: 14px; min-width: 0; flex: 0 1 auto; }
+.topbar .brand-copy, .auth-brand .brand-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; gap: 4px; }
+.topbar .brand-mark, .auth-brand .brand-mark { width: 56px; height: 56px; flex: 0 0 56px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: #3a3738; border: 2px solid #fff; box-shadow: 0 0 0 1px #3a3738, inset 0 0 0 2px rgba(255,255,255,.86); }
+.topbar .brand-mark img, .auth-brand .brand-mark img { width: 76%; height: 76%; object-fit: contain; display: block; padding: 0; border: 0; border-radius: 0; }
+.topbar .brand-name, .auth-brand .brand-name { display: block; color: var(--ink); font: 800 15px/1.05 'Manrope',sans-serif; letter-spacing: .45px; white-space: nowrap; }
+.topbar .brand-sub, .auth-brand .brand-sub { display: block; margin-top: 0; color: var(--muted); font-size: 8px; line-height: 1.2; font-weight: 800; letter-spacing: 1.45px; text-transform: uppercase; white-space: nowrap; }
+.auth-brand { gap: 13px; }
+.auth-brand .brand-mark { width: 54px; height: 54px; flex-basis: 54px; }
+.tool-circle { transform: none; }
+.tool-circle .hero-chip-mark { display: block; width: 94px; height: 94px; object-fit: contain; filter: brightness(0); }
+.hero-art { width: 205px; }
+@media (max-width: 600px) {
+  .topbar .brand { gap: 9px; }
+  .topbar .brand-mark { width: 44px; height: 44px; flex-basis: 44px; }
+  .topbar .brand-name { font-size: 12px; letter-spacing: .2px; }
+  .topbar .brand-sub { font-size: 6.5px; letter-spacing: .85px; }
+  .auth-brand .brand-mark { width: 48px; height: 48px; flex-basis: 48px; }
+  .tool-circle .hero-chip-mark { width: 82px; height: 82px; }
+}
+
 </style>
   <script>
   (() => {
