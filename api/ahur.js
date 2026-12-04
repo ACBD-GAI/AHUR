@@ -2,7 +2,7 @@
 // Configure AHUR_APPS_SCRIPT_URL in Vercel Project Settings > Environment Variables.
 // Supabase service-role credentials stay in Apps Script Script Properties only.
 
-const ALLOWED_ACTIONS = new Set(['sendOtp', 'verifyOtp', 'createCustomer', 'createStaff']);
+const ALLOWED_ACTIONS = new Set(['sendOtp', 'verifyOtp', 'createCustomer', 'sendPasswordOtp', 'resetPasswordWithOtp']);
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
