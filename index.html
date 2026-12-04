@@ -679,6 +679,7 @@
     'use strict';
     const c=()=>window.AHUR?.client;
     let currentUser=null, pendingRegistration=null, currentFilter='All', serviceRows=[], requestRows=[];
+    let customerDeviceSessionTimer=null, customerDeviceSessionCheckBusy=false, customerSessionEventsBound=false;
     let activeRequestId=null, activeRequestChannel=null, customerAccountChannel=null, customerLivePollTimer=null, lastCustomerListPoll=0;
     const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const money=v=>'₱'+Number(v||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -693,6 +694,7 @@
       activeRequestId=null;
     }
     function stopCustomerLiveUpdates(){
+      stopCustomerDeviceSessionMonitor();
       stopActiveInquiryRealtime();
       if(customerAccountChannel){c()?.removeChannel(customerAccountChannel);customerAccountChannel=null;}
       if(customerLivePollTimer){clearInterval(customerLivePollTimer);customerLivePollTimer=null;}
@@ -728,8 +730,61 @@
         })
         .subscribe(status=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('ARTECHMAN Realtime unavailable; automatic polling remains active.');});
     }
+    function isRevokedDeviceSessionError(error){
+      const status=Number(error?.status||0);
+      const message=String(error?.message||error?.code||'').toLowerCase();
+      return status===401||status===403||/session.*(does not exist|not found|revoked|expired)|invalid refresh token|refresh token.*(revoked|not found)|session_not_found/.test(message);
+    }
+    async function enforceSingleCustomerSession(){
+      if(!currentUser||!isLive())return;
+      const {error}=await c().auth.signOut({scope:'others'});
+      if(error){
+        try{await c().auth.signOut({scope:'local'});}catch(_){}
+        currentUser=null;updateAuthUI();
+        throw new Error('Login could not close the previous device sessions. Please try signing in again. '+(error.message||''));
+      }
+    }
+    function stopCustomerDeviceSessionMonitor(){
+      if(customerDeviceSessionTimer){clearInterval(customerDeviceSessionTimer);customerDeviceSessionTimer=null;}
+    }
+    async function endCustomerSessionBecauseAnotherDeviceSignedIn(){
+      if(!currentUser)return;
+      stopCustomerDeviceSessionMonitor();
+      stopCustomerLiveUpdates();
+      try{await c().auth.signOut({scope:'local'});}catch(error){console.warn('Could not clear the previous customer session locally:',error);}
+      currentUser=null;updateAuthUI();
+      document.getElementById('authOverlay')?.classList.remove('show');
+      showView('home');
+      toast('This account was signed in on another browser or device. This session has been signed out.','error');
+    }
+    async function checkCustomerDeviceSession(){
+      if(!currentUser||!isLive()||customerDeviceSessionCheckBusy)return;
+      customerDeviceSessionCheckBusy=true;
+      try{
+        const {data,error}=await c().auth.getUser();
+        if(error){
+          if(isRevokedDeviceSessionError(error))await endCustomerSessionBecauseAnotherDeviceSignedIn();
+          else console.warn('Could not verify the current customer session; will retry:',error);
+        }else if(!data?.user||data.user.id!==currentUser.id){
+          await endCustomerSessionBecauseAnotherDeviceSignedIn();
+        }
+      }catch(error){console.warn('Customer device-session check failed; will retry:',error);}
+      finally{customerDeviceSessionCheckBusy=false;}
+    }
+    function startCustomerDeviceSessionMonitor(){
+      if(!currentUser||!isLive())return;
+      stopCustomerDeviceSessionMonitor();
+      customerDeviceSessionTimer=setInterval(checkCustomerDeviceSession,15000);
+      if(!customerSessionEventsBound){
+        const recheck=()=>{if(document.visibilityState==='visible')checkCustomerDeviceSession();};
+        window.addEventListener('focus',recheck);
+        document.addEventListener('visibilitychange',recheck);
+        customerSessionEventsBound=true;
+      }
+    }
     function startCustomerAccountLiveUpdates(){
       if(!currentUser||!isLive())return;
+      startCustomerDeviceSessionMonitor();
       if(customerAccountChannel)c().removeChannel(customerAccountChannel);
       customerAccountChannel=c().channel('artechman-customer-requests-'+currentUser.id)
         .on('postgres_changes',{event:'*',schema:'public',table:'service_requests',filter:'customer_id=eq.'+currentUser.id},async payload=>{
@@ -816,10 +871,10 @@
       const grid=document.getElementById('serviceGrid');grid.innerHTML=serviceRows.map(s=>`<button class="service-card" onclick="startBooking('${esc(s.name).replace(/'/g,"\\'")}')"><span class="service-icon">${({'Plumbing':'⌁','Electrical':'ϟ','Appliance Repair':'▣','Carpentry':'⌁','Painting':'◒','General Home Repair':'⌂'})[s.name]||'✦'}</span><span class="service-arrow">↗</span><h3>${esc(s.name)}</h3><p>${esc(s.description||'Send an inquiry for this service.')}</p></button>`).join('')||'<div class="empty-state">No services are currently available. Please contact the administrator.</div>';
     }
     window.beginRegistration=async function(event){event.preventDefault();try{requireLive();const name=document.getElementById('regName').value.trim(),contact=document.getElementById('regContact').value.trim(),birth=document.getElementById('regBirthDate').value,email=document.getElementById('regEmail').value.trim().toLowerCase(),password=document.getElementById('regPassword').value,confirm=document.getElementById('regConfirmPassword').value;if(!name||!contact||!birth||!email||!password)throw new Error('Complete all required fields.');if(new Date(birth+'T00:00:00')>new Date())throw new Error('Birth date cannot be in the future.');if(password.length<8)throw new Error('Password must be at least 8 characters.');if(password!==confirm)throw new Error('Passwords do not match.');pendingRegistration={name,contact_no:contact,birth_date:birth,email,password};setBusy('registerSubmit',true,'Sending code…');await AHUR.post('sendOtp',{email,name});document.getElementById('authMain').style.display='none';document.getElementById('otpPanel').style.display='block';document.getElementById('otpEmailLabel').textContent=email;document.getElementById('otpHint').textContent='A six-digit verification code was sent to your email.';document.getElementById('otpInput').value='';document.getElementById('otpInput').focus();}catch(e){toast(e.message||'Could not start registration.','error');}finally{setBusy('registerSubmit',false);}};
-    window.verifyRegistrationOtp=async function(event){event.preventDefault();try{requireLive();if(!pendingRegistration)throw new Error('Registration expired. Please start again.');const otp=document.getElementById('otpInput').value.trim();if(!/^\d{6}$/.test(otp))throw new Error('Enter the six-digit code.');setBusy('verifyOtpBtn',true,'Verifying…');const verified=await AHUR.post('verifyOtp',{email:pendingRegistration.email,otp});if(!verified.verificationToken)throw new Error('Email verification did not return a token.');await AHUR.post('createCustomer',{email:pendingRegistration.email,password:pendingRegistration.password,fullName:pendingRegistration.name,contactNo:pendingRegistration.contact_no,birthDate:pendingRegistration.birth_date,verificationToken:verified.verificationToken});const {data,error}=await c().auth.signInWithPassword({email:pendingRegistration.email,password:pendingRegistration.password});if(error)throw error;await loadProfile(data.user);pendingRegistration=null;document.getElementById('registerForm').reset();closeAuth();await loadServices();toast('Your account is ready. You can now send an inquiry.');showView('home');}catch(e){toast(e.message||'Could not verify your email.','error');}finally{setBusy('verifyOtpBtn',false);}};
+    window.verifyRegistrationOtp=async function(event){event.preventDefault();try{requireLive();if(!pendingRegistration)throw new Error('Registration expired. Please start again.');const otp=document.getElementById('otpInput').value.trim();if(!/^\d{6}$/.test(otp))throw new Error('Enter the six-digit code.');setBusy('verifyOtpBtn',true,'Verifying…');const verified=await AHUR.post('verifyOtp',{email:pendingRegistration.email,otp});if(!verified.verificationToken)throw new Error('Email verification did not return a token.');await AHUR.post('createCustomer',{email:pendingRegistration.email,password:pendingRegistration.password,fullName:pendingRegistration.name,contactNo:pendingRegistration.contact_no,birthDate:pendingRegistration.birth_date,verificationToken:verified.verificationToken});const {data,error}=await c().auth.signInWithPassword({email:pendingRegistration.email,password:pendingRegistration.password});if(error)throw error;await loadProfile(data.user);if(currentUser)await enforceSingleCustomerSession();pendingRegistration=null;document.getElementById('registerForm').reset();closeAuth();await loadServices();toast('Your account is ready. You can now send an inquiry.');showView('home');}catch(e){toast(e.message||'Could not verify your email.','error');}finally{setBusy('verifyOtpBtn',false);}};
     window.backToRegister=function(){pendingRegistration=null;document.getElementById('otpPanel').style.display='none';document.getElementById('authMain').style.display='block';setAuthMode('register');};
     window.resendOtp=async function(){try{requireLive();if(!pendingRegistration)throw new Error('Start registration again.');await AHUR.post('sendOtp',{email:pendingRegistration.email,name:pendingRegistration.name});toast('A new verification code was requested.');}catch(e){toast(e.message,'error');}};
-    window.login=async function(event){event.preventDefault();try{requireLive();const email=document.getElementById('loginEmail').value.trim().toLowerCase(),password=document.getElementById('loginPassword').value;setBusy('loginSubmit',true,'Signing in…');const {data,error}=await c().auth.signInWithPassword({email,password});if(error)throw error;await loadProfile(data.user);document.getElementById('loginForm').reset();closeAuth();await loadServices();toast('Signed in successfully.');showView('home');}catch(e){toast(e.message||'Sign-in failed.','error');}finally{setBusy('loginSubmit',false);}};
+    window.login=async function(event){event.preventDefault();try{requireLive();const email=document.getElementById('loginEmail').value.trim().toLowerCase(),password=document.getElementById('loginPassword').value;setBusy('loginSubmit',true,'Signing in…');const {data,error}=await c().auth.signInWithPassword({email,password});if(error)throw error;await loadProfile(data.user);if(currentUser)await enforceSingleCustomerSession();document.getElementById('loginForm').reset();closeAuth();await loadServices();toast('Signed in successfully.');showView('home');}catch(e){toast(e.message||'Sign-in failed.','error');}finally{setBusy('loginSubmit',false);}};
     window.logout=async function(){try{stopCustomerLiveUpdates();if(isLive())await c().auth.signOut({ scope: 'local' });currentUser=null;updateAuthUI();showView('home');toast('You have signed out.');}catch(e){toast(e.message||'Could not sign out.','error');}};
     function updateAuthUI(){const signed=!!currentUser;document.getElementById('guestActions').style.display=signed?'none':'flex';document.getElementById('userActions').style.display=signed?'flex':'none';document.getElementById('headerUserName').textContent=signed?(currentUser.name||'My account').split(' ')[0]:'My account';document.getElementById('welcomeTitle').innerHTML=signed?`Welcome home,<br>${esc((currentUser.name||'there').split(' ')[0])}.`:'A better day starts<br>with a well-kept home.';document.getElementById('welcomeSubtitle').textContent=signed?'What would you like to ask us about your home?':'Send a repair inquiry and coordinate directly with our service administrator.';document.getElementById('homeStats').style.display=signed?'grid':'none';refreshHome();}
     async function getRequests(){if(!currentUser)return [];requireLive();const {data,error}=await c().from('service_requests').select('id,request_no,customer_id,service_id,issue_title,issue_description,urgency,address_line,barangay,city_municipality,province,preferred_date,preferred_time_slot,status,created_at,updated_at,service:services(name,category:service_categories(name))').eq('customer_id',currentUser.id).order('created_at',{ascending:false});if(error)throw error;return (data||[]).map(r=>({...r,service_type:r.service?.name||'Home repair',description:r.issue_description,service_address:[r.address_line,r.barangay,r.city_municipality,r.province].filter(Boolean).join(', '),preferred_time:({morning:'Morning',afternoon:'Afternoon',evening:'Evening',anytime:'Flexible'})[r.preferred_time_slot]||'To be discussed',display_no:AHUR.requestNo(r)}));}
