@@ -302,7 +302,7 @@ const statusLabel=s=>AHUR.statusToLabel(s), statusClass=s=>String(s||'').replace
 const statuses=['submitted','under_review','awaiting_customer_info','quoted','awaiting_customer_approval','approved','scheduled','in_progress','completed','cancelled','rejected','disputed'];
 let owner=null, requests=[], profiles=[], privateRows=[], services=[], categories=[], quotes=[], quoteItems=[], payments=[], audit=[], messages=[], notes=[];
 let activeAdminInquiryId=null, adminRealtimeChannel=null, adminLivePollTimer=null, adminRefreshTimer=null;
-let adminDeviceSessionTimer=null, adminDeviceSessionCheckBusy=false, adminSessionEventsBound=false;
+let adminDeviceSessionTimer=null, adminDeviceSessionCheckBusy=false, adminSessionEventsBound=false, adminDeviceSessionChannel=null, adminActiveSessionId=null;
 function toast(msg,type='success'){const el=document.createElement('div');el.className='toast'+(type==='error'?' error':'');el.textContent=msg;$('toastWrap').appendChild(el);setTimeout(()=>el.remove(),4300);}
 function needLive(){if(!live())throw new Error(AHUR.bootError||'Supabase is unavailable.');}
 function openModal(html){$('modal').innerHTML=html;$('modalBackdrop').classList.add('show');}
@@ -427,28 +427,56 @@ function scheduleAdminDataRefresh(){
  if(adminRefreshTimer)clearTimeout(adminRefreshTimer);
  adminRefreshTimer=setTimeout(()=>{if(owner&&live())loadAll().catch(e=>console.warn('Live Admin data refresh failed:',e));},350);
 }
-function isRevokedAdminSessionError(error){
- const status=Number(error?.status||0);
- const message=String(error?.message||error?.code||'').toLowerCase();
- return status===401||status===403||/session.*(does not exist|not found|revoked|expired)|invalid refresh token|refresh token.*(revoked|not found)|session_not_found/.test(message);
+function sessionIdFromAccessToken(token){
+ try{
+  const part=String(token||'').split('.')[1];if(!part)return null;
+  const normalized=part.replace(/-/g,'+').replace(/_/g,'/');
+  const padded=normalized+'='.repeat((4-normalized.length%4)%4);
+  const claims=JSON.parse(atob(padded));
+  return typeof claims.session_id==='string'&&claims.session_id?claims.session_id:null;
+ }catch(_){return null;}
+}
+async function getAdminAuthSessionId(){
+ const {data,error}=await db().auth.getSession();if(error)throw error;
+ const session=data?.session;
+ if(!session?.user||session.user.id!==owner?.id)throw new Error('Your owner login session is no longer available. Please sign in again.');
+ const id=sessionIdFromAccessToken(session.access_token);
+ if(!id)throw new Error('Could not identify this owner login session. Please sign in again.');
+ return id;
 }
 async function enforceSingleAdminSession(){
- const {error}=await db().auth.signOut({scope:'others'});
- if(error){
-  try{await db().auth.signOut({scope:'local'});}catch(_){}
-  owner=null;
-  throw new Error('Login could not close the previous owner sessions. Please try signing in again. '+(error.message||''));
+ const sessionId=await getAdminAuthSessionId();
+ const {error:revokeError}=await db().auth.signOut({scope:'others'});
+ if(revokeError)throw new Error('Could not close previous owner sessions: '+(revokeError.message||'Please try again.'));
+ const {error}=await db().from('auth_active_sessions').upsert({user_id:owner.id,session_id:sessionId,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)throw new Error('Instant session logout is not configured yet. Run ARTECHMAN_INSTANT_SINGLE_SESSION.sql in Supabase. '+(error.message||''));
+ adminActiveSessionId=sessionId;
+}
+async function readAdminActiveSession(){
+ const {data,error}=await db().from('auth_active_sessions').select('session_id').eq('user_id',owner.id).maybeSingle();
+ if(error)throw error;return data?.session_id||null;
+}
+async function reconcileAdminActiveSession(){
+ if(!owner||!live())return;
+ const sessionId=await getAdminAuthSessionId();adminActiveSessionId=sessionId;
+ let activeId=await readAdminActiveSession();
+ if(!activeId){
+  const {error}=await db().from('auth_active_sessions').insert({user_id:owner.id,session_id:sessionId,updated_at:new Date().toISOString()});
+  if(error&&error.code!=='23505')throw error;
+  activeId=await readAdminActiveSession();
  }
+ if(activeId&&activeId!==sessionId)await endAdminSessionBecauseAnotherDeviceSignedIn();
 }
 function stopAdminDeviceSessionMonitor(){
  if(adminDeviceSessionTimer){clearInterval(adminDeviceSessionTimer);adminDeviceSessionTimer=null;}
+ if(adminDeviceSessionChannel){db()?.removeChannel(adminDeviceSessionChannel);adminDeviceSessionChannel=null;}
 }
 async function endAdminSessionBecauseAnotherDeviceSignedIn(){
  if(!owner)return;
  stopAdminDeviceSessionMonitor();
  stopAdminLiveUpdates();
  try{await db().auth.signOut({scope:'local'});}catch(error){console.warn('Could not clear the previous owner session locally:',error);}
- owner=null;$('app').classList.remove('show');$('loginScreen').style.display='grid';$('loginPassword').value='';
+ owner=null;adminActiveSessionId=null;$('app').classList.remove('show');$('loginScreen').style.display='grid';$('loginPassword').value='';
  $('loginStatus').textContent='This owner account was signed in on another browser or device.';
  toast('A newer login was detected. This owner session has been signed out.','error');
 }
@@ -456,20 +484,25 @@ async function checkAdminDeviceSession(){
  if(!owner||!live()||adminDeviceSessionCheckBusy)return;
  adminDeviceSessionCheckBusy=true;
  try{
-  const {data,error}=await db().auth.getUser();
-  if(error){
-   if(isRevokedAdminSessionError(error))await endAdminSessionBecauseAnotherDeviceSignedIn();
-   else console.warn('Could not verify the current owner session; will retry:',error);
-  }else if(!data?.user||data.user.id!==owner.id){
-   await endAdminSessionBecauseAnotherDeviceSignedIn();
-  }
- }catch(error){console.warn('Owner device-session check failed; will retry:',error);}
+  const activeId=await readAdminActiveSession();
+  if(activeId&&adminActiveSessionId&&activeId!==adminActiveSessionId)await endAdminSessionBecauseAnotherDeviceSignedIn();
+ }catch(error){console.warn('Owner active-session fallback check failed; Realtime will continue:',error);}
  finally{adminDeviceSessionCheckBusy=false;}
 }
 function startAdminDeviceSessionMonitor(){
  if(!owner||!live())return;
  stopAdminDeviceSessionMonitor();
- adminDeviceSessionTimer=setInterval(checkAdminDeviceSession,15000);
+ const userId=owner.id;
+ adminDeviceSessionChannel=db().channel('artechman-single-session-'+userId)
+  .on('postgres_changes',{event:'*',schema:'public',table:'auth_active_sessions',filter:'user_id=eq.'+userId},payload=>{
+   const activeId=payload?.new?.session_id;
+   if(activeId&&adminActiveSessionId&&activeId!==adminActiveSessionId)endAdminSessionBecauseAnotherDeviceSignedIn();
+  })
+  .subscribe(status=>{
+   if(status==='SUBSCRIBED')reconcileAdminActiveSession().catch(error=>console.warn('Could not reconcile owner active session:',error));
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('Instant owner session channel disconnected; fallback check remains active.');
+  });
+ adminDeviceSessionTimer=setInterval(checkAdminDeviceSession,30000);
  if(!adminSessionEventsBound){
   const recheck=()=>{if(document.visibilityState==='visible')checkAdminDeviceSession();};
   window.addEventListener('focus',recheck);
