@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#142d2b" />
-  <title>Arman's Home Utility Repair</title>
+  <title>ARTECHMAN | Prestige Electronic Solution</title>
+  <link rel="icon" type="image/png" href="./artechman-symbol.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -49,6 +50,7 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
     .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; background: var(--green-dark); color: var(--lime); border-radius: 14px; }
+    .brand-mark img { width: 100%; height: 100%; display: block; object-fit: contain; padding: 5px; }
     .brand-name { font: 800 15px/1.1 'Manrope', sans-serif; letter-spacing: -.35px; }
     .brand-sub { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; margin-top: 5px; text-transform: uppercase; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
@@ -237,10 +239,8 @@
   <div class="app-shell">
     <header class="topbar">
       <button class="brand" onclick="showView('home')" aria-label="Go to home">
-        <span class="brand-mark">
-          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3 3.1-3.1Z"/><path d="m14 5 5-2 2 2-2 5"/></svg>
-        </span>
-        <span><span class="brand-name">Arman's Home Utility Repair</span><span class="brand-sub">Reliable home care</span></span>
+        <span class="brand-mark"><img src="./artechman-symbol.png" alt="ARTECHMAN logo"></span>
+        <span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">Prestige Electronic Solution</span></span>
       </button>
       <div class="top-actions" id="guestActions">
         <button class="text-btn" onclick="openAuth('login')">Sign in</button>
@@ -318,13 +318,13 @@
       <button data-view="requests" onclick="showView('requests')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h10l3 3v15H4V3h3Z"/><path d="M8 11h8M8 15h8"/></svg>Requests</button>
       <button data-view="profile" onclick="showView('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile</button>
     </nav>
-    <footer class="footer"><span>© <span id="yearNow"></span> Arman's Home Utility Repair</span><span>Home care, made simpler.</span></footer>
+    <footer class="footer"><span>© <span id="yearNow"></span> ARTECHMAN</span><span>Home care, made simpler.</span></footer>
   </div>
 
   <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
-      <div class="auth-brand"><span class="brand-mark"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18a2.1 2.1 0 0 0 3 3l5.3-5.3a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3 3.1-3.1Z"/></svg></span><span class="brand-name">Arman's Home Utility Repair</span></div>
+      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-symbol.png" alt="ARTECHMAN logo"></span><span><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
       <div id="authMain">
         <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home service inquirys.</p>
         <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
