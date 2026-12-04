@@ -20,6 +20,50 @@
 
 .password-help-link-admin,.password-reset-back{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:800;padding:4px 0}.password-reset-backdrop{position:fixed;inset:0;z-index:1100;background:#0b211f99;display:none;align-items:center;justify-content:center;padding:16px}.password-reset-backdrop.show{display:flex}.password-reset-card{position:relative;width:min(100%,460px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:18px;padding:25px;box-shadow:0 25px 70px #0004}.password-reset-card h2{font:800 20px Manrope;margin:0 34px 8px 0}.password-reset-copy{color:var(--muted);font-size:11px;line-height:1.55;margin:0 0 17px}.password-reset-note{padding:11px 12px;background:var(--pale);border-radius:10px;color:var(--dark);font-size:10px;line-height:1.5;margin:0 0 14px;overflow-wrap:anywhere}.password-reset-status{font-size:10px;line-height:1.5;color:var(--muted);margin-top:12px;min-height:16px}.password-reset-card .close{position:absolute;right:15px;top:15px}
 @media(max-width:760px){.topbar{padding:0 12px;gap:7px}.topbar .top-actions{gap:5px}.topbar .owner{display:none}.topbar .btn{padding:9px 10px;font-size:10px}.password-reset-card{padding:20px}}
+
+/* ARTECHMAN Schedule Calendar: standalone component styles */
+.calendar-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:15px}
+.calendar-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,.9fr);gap:15px;align-items:start}
+.calendar-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.calendar-month-title{font:800 18px Manrope,sans-serif;color:var(--ink)}
+.calendar-month-subtitle{font-size:10px;color:var(--muted);margin-top:4px}
+.calendar-toolbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.calendar-toolbar-actions select{border:1px solid var(--line);border-radius:9px;background:#fff;padding:9px 10px;color:var(--ink);font-size:11px}
+.calendar-weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;padding:7px 2px}
+.calendar-day{position:relative;min-width:0;min-height:91px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 7px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:6px;transition:border-color .15s,background .15s}
+.calendar-day:hover{border-color:var(--green);background:#f7fbf8}
+.calendar-day.outside{background:#f8faf8;color:#aab6af}
+.calendar-day.selected{border:2px solid var(--green);background:#edf7f1;padding:7px 6px}
+.calendar-day.today .calendar-day-number{background:var(--dark);color:#fff}
+.calendar-day-number{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
+.calendar-day-dots{display:flex;align-items:center;gap:4px;min-height:8px}
+.calendar-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.calendar-dot.approved{background:#d49a37}.calendar-dot.scheduled{background:#238468}
+.calendar-day-count{font-size:9px;color:var(--muted);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calendar-legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:13px;color:var(--muted);font-size:10px}
+.calendar-legend span{display:flex;align-items:center;gap:6px}
+.calendar-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.calendar-agenda{display:grid;gap:15px;min-width:0}
+.calendar-agenda-date{font:800 15px Manrope,sans-serif}
+.calendar-agenda-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.calendar-event-list{display:grid;gap:9px}
+.calendar-event-card{border:1px solid var(--line);border-radius:12px;padding:11px;display:grid;gap:8px;min-width:0}
+.calendar-event-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.calendar-event-card h3{font-size:12px;overflow-wrap:anywhere}
+.calendar-event-card p{font-size:10px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.calendar-event-meta{font-size:10px;font-weight:800;color:var(--ink)}
+.calendar-event-card .btn{justify-self:start}
+.calendar-unscheduled{display:grid;gap:8px}
+.calendar-unscheduled-item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.calendar-unscheduled-item:first-child{border-top:0;padding-top:0}
+.calendar-unscheduled-item strong{font-size:10px;display:block}
+.calendar-unscheduled-item small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.calendar-empty{padding:20px 10px;text-align:center;color:var(--muted);font-size:10px;line-height:1.5;border:1px dashed var(--line);border-radius:10px}
+@media(max-width:950px){.calendar-layout{grid-template-columns:1fr}.calendar-agenda{grid-template-columns:1fr 1fr;align-items:start}}
+@media(max-width:760px){.calendar-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.calendar-day{min-height:72px;padding:6px 4px}.calendar-day.selected{padding:5px 3px}.calendar-day-number{width:23px;height:23px;font-size:10px}.calendar-day-count{font-size:8px}.calendar-weekdays,.calendar-grid{gap:4px}.calendar-agenda{grid-template-columns:1fr}.calendar-toolbar{align-items:flex-start}.calendar-toolbar-actions{width:100%}.calendar-toolbar-actions .btn{flex:1}.calendar-toolbar-actions select{flex:1;min-width:0}}
+@media(max-width:520px){.calendar-stats{gap:7px}.calendar-stats .stat{padding:9px 8px}.calendar-stats .stat small{font-size:9px}.calendar-stats .stat strong{font-size:18px}.calendar-day{min-height:57px;padding:4px 3px;gap:3px}.calendar-day.selected{padding:3px 2px}.calendar-day-number{width:21px;height:21px;font-size:10px}.calendar-day-dots{gap:3px;min-height:6px}.calendar-dot{width:6px;height:6px}.calendar-day-count{display:none}.calendar-weekday{font-size:8px;padding:5px 0}.calendar-month-title{font-size:16px}}
+
 </style><style id="artechman-logo-session-styles">
 .brand-mark.full-logo-mark{width:78px;height:78px;flex:0 0 78px;overflow:visible;background:transparent;border:0;box-shadow:none;border-radius:0;}
 .brand-mark.full-logo-mark img{width:100%;height:100%;object-fit:contain;display:block;padding:0;border:0;border-radius:0;filter:none;}
@@ -279,8 +323,40 @@ body.auth-restoring #loginScreen,body.auth-restoring #app{visibility:hidden!impo
   <span class="session-restore-spinner" aria-hidden="true"></span>
 </div>
 <div id="loginScreen" class="login-screen"><form class="login-card" id="loginForm"><div class="brand login-brand-full"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN — Prestige Electronic Solution"></span></div><div class="eyebrow">Private administrator access</div><h1>Welcome back Admin</h1><p>Manage customer inquiries, services, quotations, payments and business activity from one place.</p><div class="field"><label>ADMIN EMAIL</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="owner@example.com"></div><div class="field"><label>PASSWORD</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Your password"></div><button class="btn primary" type="submit">Sign in to Admin →</button><div style="display:flex;justify-content:center;margin-top:12px"><button class="password-help-link-admin" type="button" onclick="openPasswordReset(false)">Forgot password?</button></div><div class="login-foot" id="loginStatus">Use the owner account registered in Supabase Authentication and enabled in the admins table. No demo login is available.</div></form></div>
-<div id="app" class="app"><aside id="sidebar" class="sidebar"><div class="brand sidebar-brand-full"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN — Prestige Electronic Solution"></span><span class="brand-copy"><small>OWNER WORKSPACE</small></span></div><div class="nav-label">Management</div><nav class="nav"><button class="active" data-view="dashboard">▦ &nbsp; Dashboard</button><button data-view="requests">▤ &nbsp; Inquiries <span class="count" id="newCount">0</span></button><button data-view="customers">♧ &nbsp; Customers</button><button data-view="services">⚒ &nbsp; Services & Pricing</button><button data-view="quotations">▧ &nbsp; Quotations</button><button data-view="payments">₱ &nbsp; Payments</button><button data-view="reports">▥ &nbsp; Reports</button><button data-view="audit">◷ &nbsp; Activity Log</button></nav><div class="side-bottom"><strong id="sideOwner">Administrator</strong><small>Single-owner business account</small></div></aside><div class="mobile-overlay" id="mobileOverlay" onclick="toggleMenu(false)"></div><main class="main"><header class="topbar"><div class="top-actions"><button class="btn plain menu" onclick="toggleMenu(true)">☰</button><div class="crumb">Owner workspace / <b id="crumb">Dashboard</b></div></div><div class="top-actions"><span class="owner" id="ownerName">Administrator</span><button class="btn plain" type="button" onclick="openPasswordReset(true)">Change password</button><button class="btn plain" onclick="signOut()">Sign out ↗</button></div></header><div class="content"><div id="adminDataNotice" class="data-notice" role="status" aria-live="polite"></div>
+<div id="app" class="app"><aside id="sidebar" class="sidebar"><div class="brand sidebar-brand-full"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN — Prestige Electronic Solution"></span><span class="brand-copy"><small>OWNER WORKSPACE</small></span></div><div class="nav-label">Management</div><nav class="nav"><button class="active" data-view="dashboard">▦ &nbsp; Dashboard</button><button data-view="calendar">▦ &nbsp; Schedule Calendar <span class="count" id="calendarCount">0</span></button><button data-view="requests">▤ &nbsp; Inquiries <span class="count" id="newCount">0</span></button><button data-view="customers">♧ &nbsp; Customers</button><button data-view="services">⚒ &nbsp; Services & Pricing</button><button data-view="quotations">▧ &nbsp; Quotations</button><button data-view="payments">₱ &nbsp; Payments</button><button data-view="reports">▥ &nbsp; Reports</button><button data-view="audit">◷ &nbsp; Activity Log</button></nav><div class="side-bottom"><strong id="sideOwner">Administrator</strong><small>Single-owner business account</small></div></aside><div class="mobile-overlay" id="mobileOverlay" onclick="toggleMenu(false)"></div><main class="main"><header class="topbar"><div class="top-actions"><button class="btn plain menu" onclick="toggleMenu(true)">☰</button><div class="crumb">Owner workspace / <b id="crumb">Dashboard</b></div></div><div class="top-actions"><span class="owner" id="ownerName">Administrator</span><button class="btn plain" type="button" onclick="openPasswordReset(true)">Change password</button><button class="btn plain" onclick="signOut()">Sign out ↗</button></div></header><div class="content"><div id="adminDataNotice" class="data-notice" role="status" aria-live="polite"></div>
 <section id="view-dashboard" class="view active"><div class="page-head"><div><div class="eyebrow">Your business at a glance</div><h1 id="greeting">Dashboard</h1><p>Only real inquiries and transactions from your database are shown here.</p></div><div class="actions"><button class="btn secondary" onclick="loadAll()">↻ Refresh</button><button class="btn primary" onclick="go('requests')">View inquiries →</button></div></div><div class="stats"><div class="stat"><small>Total inquiries</small><strong id="statRequests">0</strong><span>All customer submissions</span></div><div class="stat"><small>Needs attention</small><strong id="statNew">0</strong><span>New and under review</span></div><div class="stat"><small>Completed</small><strong id="statCompleted">0</strong><span>Marked completed by you</span></div><div class="stat"><small>Collected</small><strong id="statCollected">₱0.00</strong><span>Payments marked paid</span></div></div><div class="split"><section class="panel"><div class="panel-head"><div><h2>Latest inquiries</h2><p>Newest customer inquiries first.</p></div><button class="btn plain" onclick="go('requests')">See all</button></div><div class="table-wrap"><table><thead><tr><th>Inquiry</th><th>Customer</th><th>Submitted</th><th>Status</th><th></th></tr></thead><tbody id="recentRows"></tbody></table></div></section><section class="panel"><div class="panel-head"><div><h2>Inquiry status</h2><p>Current distribution.</p></div></div><div id="statusSummary"></div></section></div></section>
+<section id="view-calendar" class="view">
+ <div class="page-head">
+  <div><div class="eyebrow">Approved customer visits</div><h1>Schedule Calendar</h1><p>View approved and scheduled clients by their saved requested or revised date.</p></div>
+  <div class="actions"><button class="btn secondary" onclick="calendarGoToday()">Today</button><button class="btn primary" onclick="loadAll()">↻ Refresh</button></div>
+ </div>
+ <div class="stats calendar-stats">
+  <div class="stat"><small>Approved</small><strong id="calendarApprovedCount">0</strong><span>Clients awaiting schedule confirmation or service</span></div>
+  <div class="stat"><small>Scheduled</small><strong id="calendarScheduledCount">0</strong><span>Clients marked as scheduled</span></div>
+  <div class="stat"><small>Needs a date</small><strong id="calendarNoDateCount">0</strong><span>Approved or scheduled without a saved date</span></div>
+ </div>
+ <div class="calendar-layout">
+  <section class="panel">
+   <div class="calendar-toolbar">
+    <div><div class="calendar-month-title" id="calendarMonthTitle">Month Year</div><div class="calendar-month-subtitle" id="calendarMonthSubtitle">Approved and scheduled client inquiries</div></div>
+    <div class="calendar-toolbar-actions"><button class="btn plain" type="button" onclick="calendarMoveMonth(-1)" aria-label="Previous month">←</button><button class="btn plain" type="button" onclick="calendarGoToday()">Today</button><button class="btn plain" type="button" onclick="calendarMoveMonth(1)" aria-label="Next month">→</button><select id="calendarStatusFilter" aria-label="Filter calendar status" onchange="renderCalendar()"><option value="all">All statuses</option><option value="approved">Approved</option><option value="scheduled">Scheduled</option></select></div>
+   </div>
+   <div class="calendar-weekdays" aria-hidden="true"><div class="calendar-weekday">Sun</div><div class="calendar-weekday">Mon</div><div class="calendar-weekday">Tue</div><div class="calendar-weekday">Wed</div><div class="calendar-weekday">Thu</div><div class="calendar-weekday">Fri</div><div class="calendar-weekday">Sat</div></div>
+   <div class="calendar-grid" id="calendarGrid" aria-label="Monthly schedule calendar"></div>
+   <div class="calendar-legend"><span><i style="background:#d49a37"></i> Approved</span><span><i style="background:#238468"></i> Scheduled</span></div>
+  </section>
+  <aside class="calendar-agenda">
+   <section class="panel">
+    <div class="panel-head"><div><h2 id="calendarAgendaDate">Selected day</h2><p id="calendarAgendaSubtitle">Clients on this date</p></div><span class="status approved" id="calendarAgendaCount">0 clients</span></div>
+    <div class="calendar-event-list" id="calendarAgendaEvents"><div class="calendar-empty">Select a date to view approved and scheduled clients.</div></div>
+   </section>
+   <section class="panel">
+    <div class="panel-head"><div><h2>Needs a schedule date</h2><p>Approved or scheduled inquiries without a date.</p></div></div>
+    <div class="calendar-unscheduled" id="calendarUnscheduled"><div class="calendar-empty">No clients need a date.</div></div>
+   </section>
+  </aside>
+ </div>
+</section>
 <section id="view-requests" class="view"><div class="page-head"><div><div class="eyebrow">Customer communication</div><h1>Service inquiries</h1><p>Review the customer's concern, reply, prepare quotations and update progress.</p></div><div class="actions"><button class="btn secondary" onclick="exportRequests()">↓ Export CSV</button><button class="btn primary" onclick="loadAll()">↻ Refresh</button></div></div><div class="panel"><div class="toolbar"><input class="search" id="requestSearch" placeholder="Search inquiry, customer, email or address" oninput="renderRequests()"><select id="requestStatus" onchange="renderRequests()"><option value="all">All statuses</option><option value="submitted">Submitted</option><option value="under_review">Under Review</option><option value="awaiting_customer_info">Awaiting Customer Details</option><option value="quoted">Quotation Prepared</option><option value="awaiting_customer_approval">Awaiting Approval</option><option value="approved">Approved</option><option value="scheduled">Schedule To Be Confirmed</option><option value="in_progress">In Progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="rejected">Declined</option><option value="disputed">Follow-up Requested</option></select></div><div class="table-wrap"><table><thead><tr><th>Inquiry</th><th>Customer</th><th>Service</th><th>Submitted</th><th>Status</th><th></th></tr></thead><tbody id="requestRows"></tbody></table></div></div></section>
 <section id="view-customers" class="view"><div class="page-head"><div><div class="eyebrow">Customer directory</div><h1>Customers</h1><p>Customer accounts and their real inquiry history.</p></div><button class="btn secondary" onclick="exportCustomers()">↓ Export CSV</button></div><div class="panel"><div class="toolbar"><input class="search" id="customerSearch" placeholder="Search name, email or contact" oninput="renderCustomers()"></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Email</th><th>Contact</th><th>Inquiries</th><th>Last inquiry</th></tr></thead><tbody id="customerRows"></tbody></table></div></div></section>
 <section id="view-services" class="view"><div class="page-head"><div><div class="eyebrow">Customer inquiry catalogue</div><h1>Services & pricing</h1><p>Only active services appear on the customer portal.</p></div><div class="actions"><button class="btn secondary" onclick="openCategoryModal()">＋ Add category</button><button class="btn primary" onclick="openServiceModal()">＋ Add service</button></div></div><div class="panel"><div id="categorySummary" style="font-size:10px;color:var(--muted);margin-bottom:12px"></div><div class="service-grid" id="serviceRows"></div></div></section>
@@ -302,6 +378,7 @@ const statusLabel=s=>AHUR.statusToLabel(s), statusClass=s=>String(s||'').replace
 const statuses=['submitted','under_review','awaiting_customer_info','quoted','awaiting_customer_approval','approved','scheduled','in_progress','completed','cancelled','rejected','disputed'];
 let owner=null, requests=[], profiles=[], privateRows=[], services=[], categories=[], quotes=[], quoteItems=[], payments=[], audit=[], messages=[], notes=[];
 let activeAdminInquiryId=null, adminRealtimeChannel=null, adminLivePollTimer=null, adminRefreshTimer=null;
+let calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1), calendarSelectedDate=calendarDateKey(new Date());
 let adminDeviceSessionTimer=null, adminDeviceSessionCheckBusy=false, adminSessionEventsBound=false, adminDeviceSessionChannel=null, adminActiveSessionId=null;
 function toast(msg,type='success'){const el=document.createElement('div');el.className='toast'+(type==='error'?' error':'');el.textContent=msg;$('toastWrap').appendChild(el);setTimeout(()=>el.remove(),4300);}
 function needLive(){if(!live())throw new Error(AHUR.bootError||'Supabase is unavailable.');}
@@ -311,7 +388,7 @@ function closeModal(){$('modalBackdrop').classList.remove('show');$('modal').inn
 window.closeModal=closeModal;
 window.backdropClose=e=>{if(e.target.id==='modalBackdrop')closeModal();};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 window.toggleMenu=show=>{$('sidebar').classList.toggle('open',!!show);$('mobileOverlay').classList.toggle('show',!!show);};
-window.go=view=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('crumb').textContent=({dashboard:'Dashboard',requests:'Inquiries',customers:'Customers',services:'Services & Pricing',quotations:'Quotations',payments:'Payments',reports:'Reports',audit:'Activity Log'})[view]||view;toggleMenu(false);if(view==='requests')renderRequests();if(view==='customers')renderCustomers();if(view==='services')renderServices();if(view==='quotations')renderQuotes();if(view==='payments')renderPayments();if(view==='reports')renderReports();if(view==='audit')renderAudit();};
+window.go=view=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('crumb').textContent=({dashboard:'Dashboard',calendar:'Schedule Calendar',requests:'Inquiries',customers:'Customers',services:'Services & Pricing',quotations:'Quotations',payments:'Payments',reports:'Reports',audit:'Activity Log'})[view]||view;toggleMenu(false);if(view==='calendar')renderCalendar();if(view==='requests')renderRequests();if(view==='customers')renderCustomers();if(view==='services')renderServices();if(view==='quotations')renderQuotes();if(view==='payments')renderPayments();if(view==='reports')renderReports();if(view==='audit')renderAudit();};
 document.querySelectorAll('.nav button[data-view]').forEach(button=>button.addEventListener('click',()=>window.go(button.dataset.view)));
 
 async function verifyOwner(user){const roles=await AHUR.getRoles(user.id);if(!roles.includes('admin'))throw new Error('This account is not an active owner administrator in public.admins.');const p=await AHUR.getProfile(user.id);if(p?.account_status!=='active')throw new Error('Your profile is not active in public.profiles.');owner={id:user.id,email:user.email,name:p.full_name||user.email};$('ownerName').textContent='ARTECHMAN Owner';$('sideOwner').textContent='ARTECHMAN Owner';$('greeting').textContent='Welcome back Admin';}
@@ -396,7 +473,7 @@ async function loadAll(){
     notice.innerHTML='<strong>Some Admin Portal data could not be loaded.</strong>'+errors.map(x=>`<div>• ${esc(x.label)}: ${esc(x.error?.message||String(x.error))}</div>`).join('')+'<div style="margin-top:6px">Fix the listed Supabase table permissions or apply the single-owner Admin SQL patch. Other sections with available data remain usable.</div>';
   }else{notice.classList.remove('show');notice.innerHTML='';}
 
-  try{renderDashboard();renderRequests();}catch(e){toast('Inquiry display error: '+(e.message||e),'error');}
+  try{renderDashboard();renderRequests();renderCalendar();}catch(e){toast('Inquiry display error: '+(e.message||e),'error');}
   try{renderCustomers();}catch(e){toast('Customer display error: '+(e.message||e),'error');}
   try{renderServices();}catch(e){toast('Service display error: '+(e.message||e),'error');}
   try{renderQuotes();}catch(e){toast('Quotation display error: '+(e.message||e),'error');}
@@ -537,6 +614,61 @@ function startAdminLiveUpdates(){
    refreshAdminMessages(activeAdminInquiryId).catch(e=>console.warn('Automatic message polling failed:',e));
  },5000);
 }
+
+// Calendar uses the existing service_requests.preferred_date and preferred_time_slot fields.
+// The database has no separate confirmed appointment datetime; the calendar never invents one.
+function calendarDateKey(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;}
+function calendarParseDate(key){const parts=String(key||'').slice(0,10).split('-').map(Number);return parts.length===3&&parts.every(Number.isFinite)?new Date(parts[0],parts[1]-1,parts[2],12,0,0):null;}
+function calendarDisplayDate(key,options={weekday:'long',year:'numeric',month:'long',day:'numeric'}){const date=calendarParseDate(key);return date?date.toLocaleDateString('en-PH',options):'Date not set';}
+function calendarTimeLabel(slot){return ({morning:'Morning',afternoon:'Afternoon',evening:'Evening',anytime:'Flexible / Anytime'})[slot]||'Time to be confirmed';}
+function calendarEntries(){return requests.filter(r=>['approved','scheduled'].includes(r.status));}
+function calendarEventMarkup(r){
+ const label=r.status==='scheduled'?'Scheduled':'Approved';
+ const slot=calendarTimeLabel(r.preferred_time_slot);
+ return `<article class="calendar-event-card"><div class="calendar-event-top"><span class="status ${statusClass(r.status)}">${label}</span><span class="calendar-event-meta">${esc(slot)}</span></div><h3>${esc(r.customer||'Customer')}</h3><p><strong>${esc(r.displayNo||'')}</strong> · ${esc(r.service||'Service')}<br>${esc(r.issue_title||'Service inquiry')}</p><p>${esc(r.location||'Address not provided')}</p><button class="btn secondary" type="button" onclick="openInquiry('${r.id}')">Open inquiry →</button></article>`;
+}
+window.calendarMoveMonth=function(delta){calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+Number(delta),1);calendarSelectedDate=calendarDateKey(calendarMonth);renderCalendar();};
+window.calendarGoToday=function(){const now=new Date();calendarMonth=new Date(now.getFullYear(),now.getMonth(),1);calendarSelectedDate=calendarDateKey(now);renderCalendar();};
+window.selectCalendarDate=function(key){calendarSelectedDate=key;const picked=calendarParseDate(key);if(picked)calendarMonth=new Date(picked.getFullYear(),picked.getMonth(),1);renderCalendar();};
+window.renderCalendar=function(){
+ const grid=$('calendarGrid');if(!grid)return;
+ const all=calendarEntries();
+ const filter=$('calendarStatusFilter')?.value||'all';
+ const visible=all.filter(r=>filter==='all'||r.status===filter);
+ const approved=all.filter(r=>r.status==='approved'),scheduled=all.filter(r=>r.status==='scheduled');
+ const withoutDate=all.filter(r=>!r.preferred_date);
+ $('calendarApprovedCount').textContent=approved.length;
+ $('calendarScheduledCount').textContent=scheduled.length;
+ $('calendarNoDateCount').textContent=withoutDate.length;
+ $('calendarCount').textContent=all.length;
+ $('calendarMonthTitle').textContent=calendarMonth.toLocaleDateString('en-PH',{month:'long',year:'numeric'});
+ const monthStart=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1,12);
+ const firstOffset=monthStart.getDay();
+ const daysInMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate();
+ const cellCount=Math.ceil((firstOffset+daysInMonth)/7)*7;
+ const todayKey=calendarDateKey(new Date());
+ const eventMap=new Map();
+ visible.forEach(r=>{if(!r.preferred_date)return;const key=String(r.preferred_date).slice(0,10);if(!eventMap.has(key))eventMap.set(key,[]);eventMap.get(key).push(r);});
+ const slotOrder={morning:1,afternoon:2,evening:3,anytime:4};
+ eventMap.forEach(rows=>rows.sort((a,b)=>(slotOrder[a.preferred_time_slot]||5)-(slotOrder[b.preferred_time_slot]||5)||String(a.customer||'').localeCompare(String(b.customer||''))));
+ let cells='';
+ for(let i=0;i<cellCount;i++){
+  const date=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1-firstOffset+i,12);
+  const key=calendarDateKey(date),rows=eventMap.get(key)||[],isOutside=date.getMonth()!==calendarMonth.getMonth();
+  const dots=rows.slice(0,4).map(r=>`<i class="calendar-dot ${r.status==='scheduled'?'scheduled':'approved'}"></i>`).join('');
+  const extra=rows.length>4?`<span style="font-size:8px;color:var(--muted)">+${rows.length-4}</span>`:'';
+  cells+=`<button type="button" class="calendar-day${isOutside?' outside':''}${key===calendarSelectedDate?' selected':''}${key===todayKey?' today':''}" onclick="selectCalendarDate('${key}')" aria-label="${calendarDisplayDate(key)}; ${rows.length} clients"><span class="calendar-day-number">${date.getDate()}</span><span class="calendar-day-dots">${dots}${extra}</span><span class="calendar-day-count">${rows.length?`${rows.length} client${rows.length===1?'':'s'}`:'—'}</span></button>`;
+ }
+ grid.innerHTML=cells;
+ const selectedRows=(eventMap.get(calendarSelectedDate)||[]);
+ $('calendarAgendaDate').textContent=calendarDisplayDate(calendarSelectedDate);
+ $('calendarAgendaSubtitle').textContent='Approved and scheduled clients for this date';
+ $('calendarAgendaCount').textContent=`${selectedRows.length} client${selectedRows.length===1?'':'s'}`;
+ $('calendarAgendaEvents').innerHTML=selectedRows.length?selectedRows.map(calendarEventMarkup).join(''):'<div class="calendar-empty">No approved or scheduled clients on this date.</div>';
+ const pendingDate=withoutDate.slice().sort((a,b)=>new Date(b.updated_at||b.created_at)-new Date(a.updated_at||a.created_at));
+ $('calendarUnscheduled').innerHTML=pendingDate.length?pendingDate.slice(0,8).map(r=>`<div class="calendar-unscheduled-item"><div><strong>${esc(r.customer||'Customer')}</strong><small>${esc(r.displayNo)} · ${r.status==='scheduled'?'Scheduled':'Approved'} · ${esc(r.service||'Service')}</small></div><button class="btn plain" type="button" onclick="openInquiry('${r.id}')">Manage</button></div>`).join(''):'<div class="calendar-empty">Every approved or scheduled client has a date saved.</div>';
+};
+
 function renderDashboard(){const open=requests.filter(r=>!['completed','cancelled','rejected'].includes(r.status)).length,newOnes=requests.filter(r=>r.status==='submitted').length,needsAttention=requests.filter(r=>['submitted','under_review','awaiting_customer_info'].includes(r.status)).length,completed=requests.filter(r=>r.status==='completed').length,collected=payments.filter(p=>p.status==='paid').reduce((s,p)=>s+Number(p.amount||0),0);$('statRequests').textContent=requests.length;$('statNew').textContent=needsAttention;$('statCompleted').textContent=completed;$('statCollected').textContent=money(collected);$('newCount').textContent=newOnes;
  const recent=requests.slice(0,8);$('recentRows').innerHTML=recent.length?recent.map(r=>`<tr><td><strong>${esc(r.displayNo)}</strong><small>${esc(r.issue_title)}</small></td><td>${esc(r.customer)}<small>${esc(r.email)}</small></td><td>${fmtDateTime(r.created_at)}</td><td><span class="status ${statusClass(r.status)}">${esc(statusLabel(r.status))}</span></td><td><button class="btn secondary" onclick="openInquiry('${r.id}')">Open</button></td></tr>`).join(''):'<tr><td colspan="5"><div class="empty">No inquiries have been submitted yet.</div></td></tr>';
  const counts=new Map();statuses.forEach(s=>{const n=requests.filter(r=>r.status===s).length;if(n)counts.set(statusLabel(s),n);});$('statusSummary').innerHTML=counts.size?[...counts.entries()].map(([label,n])=>`<div class="bar-row"><span>${esc(label)}</span><div class="bar"><i style="width:${requests.length?Math.max(2,n/requests.length*100):0}%"></i></div><b>${n}</b></div>`).join(''):'<div class="empty">No activity to summarize yet.</div>';}
