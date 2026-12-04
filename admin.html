@@ -317,7 +317,7 @@ body.auth-restoring #loginScreen,body.auth-restoring #app{visibility:hidden!impo
 
 
 <style id="payment-balance-styles">
-.balance-legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;white-space:nowrap}.balance-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.balance-dot.unpaid{background:#bd514a}.balance-dot.partial{background:#db9150}.balance-dot.paid{background:#2c8a63}.balance-state{display:inline-flex;align-items:center;border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap}.balance-state.unpaid{background:#fff0ee;color:#a34a45}.balance-state.partial{background:#fff5e7;color:#986128}.balance-state.paid{background:#e7f4e8;color:#267248}.balance-state.awaiting{background:#edf3ff;color:#49669b}.balance-money{font-weight:800;white-space:nowrap}.balance-remaining{font-weight:900;color:var(--red);white-space:nowrap}.balance-remaining.zero{color:#267248}.balance-actions{display:flex;gap:6px;flex-wrap:nowrap}.payment-footnote{font-size:10px;line-height:1.5;color:var(--muted);margin:12px 2px 0}.payment-modal-balance{background:#f4f8f4;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 13px}.payment-modal-balance strong{color:var(--ink)}@media(max-width:760px){.balance-legend{font-size:9px;gap:5px}.balance-table{min-width:980px}.balance-actions .btn{padding:8px 10px;font-size:10px}.payment-footnote{font-size:11px}}
+.balance-legend{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;white-space:nowrap}.balance-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.balance-dot.unpaid{background:#bd514a}.balance-dot.partial{background:#db9150}.balance-dot.paid{background:#2c8a63}.balance-state{display:inline-flex;align-items:center;border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap}.balance-state.unpaid{background:#fff0ee;color:#a34a45}.balance-state.partial{background:#fff5e7;color:#986128}.balance-state.paid{background:#e7f4e8;color:#267248}.balance-state.overpaid{background:#fff0ee;color:#a52f2a}.balance-state.awaiting{background:#edf3ff;color:#49669b}.balance-money{font-weight:800;white-space:nowrap}.balance-remaining{font-weight:900;color:var(--red);white-space:nowrap}.balance-remaining.zero{color:#267248}.balance-actions{display:flex;gap:6px;flex-wrap:nowrap}.payment-footnote{font-size:10px;line-height:1.5;color:var(--muted);margin:12px 2px 0}.payment-modal-balance{background:#f4f8f4;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 13px}.payment-modal-balance strong{color:var(--ink)}@media(max-width:760px){.balance-legend{font-size:9px;gap:5px}.balance-table{min-width:980px}.balance-actions .btn{padding:8px 10px;font-size:10px}.payment-footnote{font-size:11px}}
 </style>
 </head><body class="auth-restoring">
 <div id="sessionRestoreScreen" class="session-restore-screen" role="status" aria-live="polite">
@@ -773,24 +773,29 @@ function buildInquiryPaymentSummaries(){
  approvedQuotes.forEach(q=>{if(!latestApproved.has(q.request_id))latestApproved.set(q.request_id,q);});
  const paidByRequest=new Map(),pendingByRequest=new Map();
  payments.forEach(p=>{
-  const amount=Number(p.amount||0);
-  if(p.status==='paid')paidByRequest.set(p.request_id,(paidByRequest.get(p.request_id)||0)+amount);
+  const amount=Math.round((Number(p.amount)||0)*100);
+  if(['paid','partial'].includes(p.status))paidByRequest.set(p.request_id,(paidByRequest.get(p.request_id)||0)+amount);
   else if(p.status==='pending')pendingByRequest.set(p.request_id,(pendingByRequest.get(p.request_id)||0)+amount);
  });
  const rows=requests.filter(r=>latestApproved.has(r.id)||payments.some(p=>p.request_id===r.id)).map(r=>{
   const quote=latestApproved.get(r.id)||null;
-  const total=quote?Number(quote.total_amount||0):null;
-  const paid=paidByRequest.get(r.id)||0;
-  const pending=pendingByRequest.get(r.id)||0;
-  const remaining=total===null?null:Math.max(0,total-paid);
+  const total=quote?Math.round((Number(quote.total_amount)||0)*100)/100:null;
+  const paidCents=paidByRequest.get(r.id)||0,pendingCents=pendingByRequest.get(r.id)||0;
+  const paid=paidCents/100,pending=pendingCents/100;
+  const remaining=total===null?null:Math.max(0,Math.round((total*100-paidCents))/100);
+  // Pending payment records reserve part of the quotation so they cannot later
+  // turn into paid transactions that exceed the approved total.
+  const available=total===null?null:Math.max(0,Math.round((total*100-paidCents-pendingCents))/100);
+  const overpaid=total===null?0:Math.max(0,Math.round((paidCents-total*100))/100);
   let paymentLabel='Awaiting approved quote',paymentClass='awaiting';
   if(quote){
    if(total<=0){paymentLabel='No amount due';paymentClass='paid';}
-   else if(paid+0.009>=total){paymentLabel='Paid in Full';paymentClass='paid';}
-   else if(paid>0){paymentLabel='Partially Paid';paymentClass='partial';}
+   else if(overpaid>0.009){paymentLabel='Overpaid by '+money(overpaid);paymentClass='overpaid';}
+   else if(paidCents>=Math.round(total*100)){paymentLabel='Paid in Full';paymentClass='paid';}
+   else if(paidCents>0){paymentLabel='Partially Paid';paymentClass='partial';}
    else{paymentLabel='Unpaid';paymentClass='unpaid';}
   }
-  return {request:r,quote,total,paid,pending,remaining,paymentLabel,paymentClass};
+  return {request:r,quote,total,paid,pending,remaining,available,overpaid,paymentLabel,paymentClass};
  }).sort((a,b)=>{
   const aDue=a.remaining===null?-1:a.remaining,bDue=b.remaining===null?-1:b.remaining;
   return bDue-aDue || new Date(b.request.created_at)-new Date(a.request.created_at);
@@ -803,7 +808,7 @@ window.renderPayments=()=>{
  $('paymentRows').innerHTML=txnRows.length?txnRows.map(p=>`<tr><td><strong>PAY-${p.id.slice(0,8).toUpperCase()}</strong></td><td>${esc(p.request?.displayNo||p.request_id)}</td><td>${esc(p.request?.customer||'—')}</td><td>${esc(p.method)}</td><td><strong>${money(p.amount)}</strong></td><td>${fmtDate(p.paid_at||p.created_at)}</td><td><span class="status ${statusClass(p.status)}">${esc(p.status)}</span></td><td>${['pending','partial'].includes(p.status)?`<button class="btn secondary" onclick="markPaid('${p.id}')">Mark paid</button>`:'—'}</td></tr>`).join(''):'<tr><td colspan="8"><div class="empty">No payment records match this search.</div></td></tr>';
  const balanceRows=buildInquiryPaymentSummaries().filter(x=>[x.request.displayNo,x.request.customer,x.request.email,x.request.service,x.request.issue_title,x.paymentLabel].join(' ').toLowerCase().includes(q));
  $('inquiryBalanceRows').innerHTML=balanceRows.length?balanceRows.map(x=>`<tr><td><strong>${esc(x.request.displayNo)}</strong><small>${esc(x.request.customer||'Customer')}</small><small>${esc(x.request.email||'')}</small></td><td>${esc(x.request.service||'—')}</td><td class="balance-money">${x.total===null?'—':money(x.total)}${x.quote?`<small>Approved v${Number(x.quote.version||1)}</small>`:'<small>No approved quotation</small>'}</td><td class="balance-money">${money(x.paid)}</td><td>${x.pending?money(x.pending):'—'}</td><td class="balance-remaining ${x.remaining===0?'zero':''}">${x.remaining===null?'—':money(x.remaining)}</td><td><span class="balance-state ${x.paymentClass}">${esc(x.paymentLabel)}</span></td><td><div class="balance-actions"><button class="btn secondary" type="button" onclick="openInquiry('${x.request.id}')">Manage</button><button class="btn plain" type="button" onclick="openPaymentModal('${x.request.id}')">＋ Payment</button></div></td></tr>`).join(''):'<tr><td colspan="8"><div class="empty">No approved quotations or payment records match this search.</div></td></tr>';
- const paid=payments.filter(p=>p.status==='paid').reduce((n,p)=>n+Number(p.amount||0),0);
+ const paid=payments.filter(p=>['paid','partial'].includes(p.status)).reduce((n,p)=>n+Number(p.amount||0),0);
  const pendingTotal=payments.filter(p=>p.status==='pending').reduce((n,p)=>n+Number(p.amount||0),0);
  const balance=buildInquiryPaymentSummaries().reduce((sum,x)=>sum+(x.remaining||0),0);
  $('payCollected').textContent=money(paid);$('payPending').textContent=money(pendingTotal);$('payCount').textContent=payments.length;$('payBalance').textContent=money(balance);
@@ -811,17 +816,50 @@ window.renderPayments=()=>{
 window.openPaymentModal=(selectedRequestId=null)=>{
  const openReq=requests.filter(r=>!['cancelled','rejected'].includes(r.status));
  const options=openReq.map(r=>`<option value="${r.id}" ${r.id===selectedRequestId?'selected':''}>${esc(r.displayNo)} · ${esc(r.customer)}</option>`).join('');
- openModal(`<div class="modal-head"><div><h2>Record payment</h2><p>Only enter a payment after it is actually received or confirmed.</p></div><button type="button" class="close" aria-label="Close dialog" title="Close" onclick="window.closeModal()">×</button></div><form onsubmit="addPayment(event)"><div class="field"><label>INQUIRY</label><select id="payRequest" onchange="updatePaymentModalBalance()" required>${options}</select></div><div class="payment-modal-balance" id="payBalanceHint">Select an inquiry to view its quotation and remaining balance.</div><div class="grid2"><div class="field"><label>AMOUNT (PHP)</label><input id="payAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>METHOD</label><select id="payMethod"><option value="cash">Cash</option><option value="gcash">GCash</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div><div class="field"><label>PAYMENT STATUS</label><select id="payStatus"><option value="paid">Paid / received</option><option value="pending">Pending</option></select></div><div class="field"><label>REFERENCE NUMBER (OPTIONAL)</label><input id="payReference" maxlength="100"></div><div class="field full"><label>NOTES</label><textarea id="payNotes"></textarea></div></div><div class="modal-actions"><button class="btn plain" type="button" onclick="window.closeModal()">Cancel</button><button class="btn primary" type="submit">Save payment</button></div></form>`);
+ openModal(`<div class="modal-head"><div><h2>Record payment</h2><p>Payment amounts are limited to the unpaid approved quotation balance.</p></div><button type="button" class="close" aria-label="Close dialog" title="Close" onclick="window.closeModal()">×</button></div><form onsubmit="addPayment(event)"><div class="field"><label>INQUIRY</label><select id="payRequest" onchange="updatePaymentModalBalance()" required>${options}</select></div><div class="payment-modal-balance" id="payBalanceHint">Select an inquiry to view its quotation and remaining balance.</div><div class="grid2"><div class="field"><label>AMOUNT (PHP)</label><input id="payAmount" type="number" min="0.01" step="0.01" required disabled><small id="payAmountLimit" style="display:block;margin-top:5px;color:var(--muted)">Select an inquiry with an approved quotation.</small></div><div class="field"><label>METHOD</label><select id="payMethod"><option value="cash">Cash</option><option value="gcash">GCash</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></div><div class="field"><label>PAYMENT STATUS</label><select id="payStatus"><option value="paid">Paid / received</option><option value="pending">Pending</option></select></div><div class="field"><label>REFERENCE NUMBER (OPTIONAL)</label><input id="payReference" maxlength="100"></div><div class="field full"><label>NOTES</label><textarea id="payNotes"></textarea></div></div><div class="modal-actions"><button class="btn plain" type="button" onclick="window.closeModal()">Cancel</button><button id="savePaymentButton" class="btn primary" type="submit" disabled>Save payment</button></div></form>`);
  updatePaymentModalBalance();
  if(!openReq.length)toast('There are no active inquiries to attach a payment to.','error');
 };
 window.updatePaymentModalBalance=()=>{
- const id=$('payRequest')?.value,box=$('payBalanceHint');if(!box)return;
+ const id=$('payRequest')?.value,box=$('payBalanceHint'),amountInput=$('payAmount'),limitText=$('payAmountLimit'),saveButton=$('savePaymentButton');if(!box)return;
  const item=buildInquiryPaymentSummaries().find(x=>x.request.id===id);
- if(!item){box.innerHTML='No approved quotation is available for this inquiry yet.';return;}
- box.innerHTML=item.total===null?`<strong>${esc(item.request.displayNo)}</strong> · Paid / received: <strong>${money(item.paid)}</strong> · Approved quotation: <strong>Not available</strong>`:`<strong>${esc(item.request.displayNo)}</strong> · Quotation: <strong>${money(item.total)}</strong> · Paid / received: <strong>${money(item.paid)}</strong> · Remaining: <strong>${money(item.remaining)}</strong>`;
+ if(!item||item.total===null){
+  box.innerHTML=item?`<strong>${esc(item.request.displayNo)}</strong> · No approved quotation exists. An approved quotation is required before recording a payment.`:'No inquiry selected.';
+  if(amountInput){amountInput.value='';amountInput.max='0';amountInput.disabled=true;}
+  if(limitText)limitText.textContent='No approved quotation — payment disabled.';
+  if(saveButton)saveButton.disabled=true;
+  return;
+ }
+ const maximum=Math.max(0,Math.round(item.available*100)/100);
+ box.innerHTML=`<strong>${esc(item.request.displayNo)}</strong><br>Approved quotation: <strong>${money(item.total)}</strong> · Paid / received: <strong>${money(item.paid)}</strong> · Pending: <strong>${money(item.pending)}</strong><br>Remaining after received payments: <strong>${money(item.remaining)}</strong><br><strong>Maximum new payment: ${money(maximum)}</strong>`;
+ if(amountInput){
+  amountInput.max=maximum.toFixed(2);
+  amountInput.disabled=maximum<=0.009;
+  if(Number(amountInput.value)>maximum+0.009)amountInput.value=maximum>0?maximum.toFixed(2):'';
+ }
+ if(limitText)limitText.textContent=maximum>0?`Maximum allowed for this payment: ${money(maximum)}.`:'No remaining amount is available for another payment.';
+ if(saveButton)saveButton.disabled=maximum<=0.009;
 };
-window.addPayment=async event=>{event.preventDefault();const submitButton=event.submitter;if(submitButton)submitButton.disabled=true;try{const requestId=$('payRequest').value,amount=Number($('payAmount').value);if(!requestId)throw new Error('Select an inquiry.');if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a valid amount.');const status=$('payStatus').value;const {error}=await db().from('payments').insert({request_id:requestId,amount,method:$('payMethod').value,status,reference_no:$('payReference').value.trim()||null,notes:$('payNotes').value.trim()||null,received_by:owner.id,paid_at:status==='paid'?new Date().toISOString():null});if(error)throw error;closeModal();await loadAll();toast('Payment recorded.');}catch(e){toast(e.message||'Could not record payment.','error');}finally{if(submitButton)submitButton.disabled=false;}};
+window.addPayment=async event=>{
+ event.preventDefault();
+ const submitButton=event.submitter;if(submitButton)submitButton.disabled=true;
+ try{
+  const requestId=$('payRequest').value,amount=Number($('payAmount').value);
+  if(!requestId)throw new Error('Select an inquiry.');
+  if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a valid amount.');
+  const item=buildInquiryPaymentSummaries().find(x=>x.request.id===requestId);
+  if(!item||item.total===null)throw new Error('An approved quotation is required before recording a payment.');
+  const maximum=Math.max(0,Math.round(item.available*100)/100);
+  if(amount>maximum+0.009)throw new Error('Payment exceeds the available balance. The maximum amount you can record now is '+money(maximum)+'.');
+  const amountInput=$('payAmount');
+  if(amountInput&&amount>Number(amountInput.max||maximum)+0.009)throw new Error('Amount cannot exceed '+money(maximum)+'.');
+  const status=$('payStatus').value;
+  const {error}=await db().from('payments').insert({request_id:requestId,amount,method:$('payMethod').value,status,reference_no:$('payReference').value.trim()||null,notes:$('payNotes').value.trim()||null,received_by:owner.id,paid_at:status==='paid'?new Date().toISOString():null});
+  if(error)throw error;
+  closeModal();await loadAll();toast('Payment recorded.');
+ }catch(e){toast(e.message||'Could not record payment.','error');}
+ finally{if(submitButton){submitButton.disabled=false;window.updatePaymentModalBalance?.();}}
+};
 window.markPaid=async id=>{if(!confirm('Mark this payment as received?'))return;try{const {error}=await db().from('payments').update({status:'paid',paid_at:new Date().toISOString(),received_by:owner.id}).eq('id',id);if(error)throw error;await loadAll();toast('Payment marked as received.');}catch(e){toast(e.message||'Could not update payment.','error');}};
 function periodRows(rows,getDate){const period=$('reportPeriod')?.value||'month';if(period==='all')return rows;const now=new Date(),start=new Date(now);if(period==='month'){start.setDate(1);start.setHours(0,0,0,0);}else{start.setDate(start.getDate()-29);start.setHours(0,0,0,0);}return rows.filter(r=>{const d=new Date(getDate(r)||'');return !Number.isNaN(d.getTime())&&d>=start&&d<=now;});}
 window.renderReports=()=>{const rr=periodRows(requests,r=>r.created_at),done=rr.filter(r=>r.status==='completed').length,pp=periodRows(payments,p=>p.paid_at||p.created_at).filter(p=>p.status==='paid'),gross=pp.reduce((n,p)=>n+Number(p.amount||0),0),responded=periodRows(quotes,q=>q.updated_at||q.created_at).filter(q=>['approved','rejected'].includes(q.status)),approved=responded.filter(q=>q.status==='approved').length;$('reportRequests').textContent=rr.length;$('reportCompleted').textContent=done;$('reportCollections').textContent=money(gross);$('reportApproval').textContent=responded.length?Math.round(approved/responded.length*100)+'%':'0%';const byService=new Map();rr.forEach(r=>byService.set(r.service,(byService.get(r.service)||0)+1));const max=Math.max(1,...byService.values());$('serviceBars').innerHTML=byService.size?[...byService.entries()].sort((a,b)=>b[1]-a[1]).map(([name,n])=>`<div class="bar-row"><span>${esc(name)}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join(''):'<div class="empty">No inquiries in this period.</div>';const counts=new Map();statuses.forEach(s=>{const n=rr.filter(r=>r.status===s).length;if(n)counts.set(statusLabel(s),n);});$('reportStatuses').innerHTML=counts.size?[...counts.entries()].map(([name,n])=>`<div class="bar-row"><span>${esc(name)}</span><div class="bar"><i style="width:${n/Math.max(1,rr.length)*100}%"></i></div><b>${n}</b></div>`).join(''):'<div class="empty">No records to summarize.</div>';};
