@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#142d2b" />
   <title>ARTECHMAN | Prestige Electronic Solution</title>
-  <link rel="icon" type="image/png" href="./artechman-symbol.png" />
+  <link rel="icon" type="image/png" href="./artechman-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
   }
 </script>
 <script src="./ahr-config.js?v=single-owner-20261204-2"></script>
-<script src="./ahr-shared.js?v=artechman-live-20261204-1"></script>
+<script src="./ahr-shared.js?v=artechman-session-restore-20261204-2"></script>
   <style>
     :root {
       --ink: #183331;
@@ -235,13 +235,32 @@
       .request-card-top { flex-direction: column; }
     }
   </style>
+<style id="artechman-logo-session-styles">
+  .brand-mark.full-logo-mark,.topbar .brand-mark.full-logo-mark{width:72px;height:72px;flex:0 0 72px;overflow:visible;background:transparent;border:0;box-shadow:none;border-radius:0;}
+  .brand-mark.full-logo-mark img,.topbar .brand-mark.full-logo-mark img,.auth-brand .brand-mark.full-logo-mark img{width:100%;height:100%;object-fit:contain;display:block;padding:0;border:0;border-radius:0;filter:none;}
+  .auth-brand{justify-content:center;}
+  .auth-brand .brand-mark.full-logo-mark{width:110px;height:110px;flex-basis:110px;}
+  .session-restore-screen{position:fixed;inset:0;z-index:9999;background:#f6f7f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#183331;font-family:'DM Sans',sans-serif;}
+  .session-restore-screen img{width:104px;height:104px;object-fit:contain;}
+  .session-restore-title{font:800 14px/1.1 Manrope,sans-serif;letter-spacing:1.4px;}
+  .session-restore-copy{font-size:12px;color:#82918c;}
+  .session-restore-spinner{width:22px;height:22px;border:2px solid #dce8df;border-top-color:#1e7565;border-radius:50%;animation:artechmanSpin .8s linear infinite;margin-top:5px;}
+  body.auth-restoring .app-shell{visibility:hidden;}
+  @keyframes artechmanSpin{to{transform:rotate(360deg)}}
+  @media(max-width:700px){.brand-mark.full-logo-mark,.topbar .brand-mark.full-logo-mark{width:58px;height:58px;flex-basis:58px}.auth-brand .brand-mark.full-logo-mark{width:92px;height:92px;flex-basis:92px}}
+</style>
 </head>
-<body>
+<body class="auth-restoring">
+  <div id="sessionRestoreScreen" class="session-restore-screen" role="status" aria-live="polite">
+    <img src="./artechman-logo.png" alt="ARTECHMAN">
+    <div class="session-restore-title">ARTECHMAN</div>
+    <div class="session-restore-copy">Restoring your secure session…</div>
+    <span class="session-restore-spinner" aria-hidden="true"></span>
+  </div>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="./" onclick="showView('home'); return false;" aria-label="ARTECHMAN home">
-        <span class="brand-mark"><img src="./artechman-chip-white.png" alt=""></span>
-        <span class="brand-copy"><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span>
+      <a class="brand full-lockup" href="./" onclick="showView('home'); return false;" aria-label="ARTECHMAN home">
+        <span class="brand-mark full-logo-mark"><img src="./artechman-logo.png" alt="ARTECHMAN — Prestige Electronic Solution"></span>
       </a>
       <div class="top-actions" id="guestActions">
         <button class="text-btn" onclick="openAuth('login')">Sign in</button>
@@ -325,7 +344,7 @@
   <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
-      <div class="auth-brand"><span class="brand-mark"><img src="./artechman-chip-white.png" alt=""></span><span class="brand-copy"><span class="brand-name">ARTECHMAN</span><span class="brand-sub">PRESTIGE ELECTRONIC SOLUTION</span></span></div>
+      <div class="auth-brand"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png" alt="ARTECHMAN — Prestige Electronic Solution"></span></div>
       <div id="authMain">
         <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home service inquirys.</p>
         <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
@@ -635,10 +654,68 @@
     window.respondQuote=async function(id,approved){const note=approved?'Approved by customer':(prompt('Please tell us why you are declining this quotation (optional):')||'');try{const {error}=await c().rpc('customer_respond_to_quote',{p_quote_id:id,p_approved:approved,p_note:note});if(error)throw error;closeRequestDetails();toast(approved?'Quotation approved.':'Your response was sent.');await renderAllRequests();await refreshHome();}catch(e){toast(e.message||'Could not send your quotation response.','error');}};
     window.sendInquiryMessage=async function(event,id){event.preventDefault();const el=document.getElementById('inquiryMessageText'),message=el.value.trim();if(!message)return;const button=event.submitter;if(button)button.disabled=true;try{const {error}=await c().from('request_messages').insert({request_id:id,sender_id:currentUser.id,message});if(error)throw error;el.value='';await refreshCustomerMessages(id);toast('Message sent to ARTECHMAN.');}catch(e){toast(e.message||'Could not send your message.','error');}finally{if(button)button.disabled=false;}};
     window.openInquiryAttachment=async function(path){try{const url=await AHUR.signedFileUrl(path,300);window.open(url,'_blank','noopener');}catch(e){toast(e.message||'Could not open attachment.','error');}};
-    async function initialize(){try{requireLive();document.getElementById('yearNow').textContent=new Date().getFullYear();document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});document.getElementById('regBirthDate').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});await loadServices();const {data:{session}}=await c().auth.getSession();if(session?.user)await loadProfile(session.user);else updateAuthUI();c().auth.onAuthStateChange((event,sessionNow)=>{if(event==='SIGNED_OUT'||!sessionNow){stopCustomerLiveUpdates();currentUser=null;updateAuthUI();}});}catch(e){toast(e.message||'The customer portal could not connect.','error');}}
+    let customerInitializePromise = null;
+    async function initialize(){
+      if(customerInitializePromise)return customerInitializePromise;
+      customerInitializePromise=(async()=>{
+        const boot=document.getElementById('sessionRestoreScreen');
+        try{
+          requireLive();
+          document.getElementById('yearNow').textContent=new Date().getFullYear();
+          document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
+          document.getElementById('regBirthDate').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});
+
+          // Restore the persisted Supabase session before rendering guest sign-in actions.
+          const {data,error}=await c().auth.getSession();
+          if(error)throw error;
+          const session=data?.session||null;
+          if(session?.user){
+            try{
+              await loadProfile(session.user);
+            }catch(profileError){
+              // Keep a valid persisted session when profile data is temporarily unavailable.
+              const {data:latest}=await c().auth.getSession();
+              if(latest?.session?.user){
+                const u=latest.session.user;
+                currentUser={id:u.id,name:u.user_metadata?.full_name||u.email||'My account',email:u.email||'',contact_no:'',birth_date:''};
+                updateAuthUI();
+                startCustomerAccountLiveUpdates();
+                console.warn('ARTECHMAN: session restored; customer profile details could not be loaded:',profileError);
+              }else{
+                currentUser=null;
+                updateAuthUI();
+              }
+            }
+          }else{
+            currentUser=null;
+            updateAuthUI();
+          }
+
+          // Catalogue loading is independent; it must not prevent session restoration.
+          try{await loadServices();}
+          catch(serviceError){console.error('ARTECHMAN service catalogue load failed:',serviceError);toast(serviceError.message||'Services could not be loaded.','error');}
+
+          c().auth.onAuthStateChange((event,sessionNow)=>{
+            if(event==='SIGNED_OUT'||!sessionNow){
+              stopCustomerLiveUpdates();
+              currentUser=null;
+              updateAuthUI();
+            }
+          });
+        }catch(e){
+          console.error('ARTECHMAN customer portal initialization failed:',e);
+          if(!currentUser)updateAuthUI();
+          toast(e.message||'The customer portal could not connect.','error');
+        }finally{
+          document.body.classList.remove('auth-restoring');
+          if(boot)boot.remove();
+        }
+      })();
+      return customerInitializePromise;
+    }
     document.getElementById('authOverlay').addEventListener('click',e=>{if(e.target.id==='authOverlay')closeAuth();});
     document.getElementById('passwordResetOverlay').addEventListener('click',e=>{if(e.target.id==='passwordResetOverlay')closePasswordReset();});
-    window.addEventListener('DOMContentLoaded',initialize); if(document.readyState!=='loading')initialize();
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
   })();
   </script>
 </body>
