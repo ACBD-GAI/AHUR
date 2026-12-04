@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#142d2b" />
   <title>ARTECHMAN | Prestige Electronic Solution</title>
-  <link rel="icon" type="image/png" href="./artechman-symbol.png" />
+  <link rel="icon" type="image/png" href="./artechman-symbol.png?v=white-green-20261204" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -299,10 +299,45 @@
   }
 </style>
 
+
+<style id="artechman-white-green-logo-badge">
+  /* White circular logo field. The green double-ring and ARTECHMAN artwork are in the refreshed PNG. */
+  .brand-mark.full-logo-mark,
+  .topbar .brand-mark.full-logo-mark,
+  .auth-brand .brand-mark.full-logo-mark,
+  .sidebar .brand-mark.full-logo-mark {
+    display: grid !important;
+    place-items: center !important;
+    background: #fff !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+    box-shadow: none !important;
+    line-height: 0 !important;
+  }
+  .brand-mark.full-logo-mark img,
+  .topbar .brand-mark.full-logo-mark img,
+  .auth-brand .brand-mark.full-logo-mark img,
+  .sidebar .brand-mark.full-logo-mark img {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+</style>
 </head>
 <body class="auth-restoring">
   <div id="sessionRestoreScreen" class="session-restore-screen" role="status" aria-live="polite">
-    <img src="./artechman-logo.png" alt="ARTECHMAN">
+    <img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN">
     <div class="session-restore-title">ARTECHMAN</div>
     <div class="session-restore-copy">Restoring your secure session…</div>
     <span class="session-restore-spinner" aria-hidden="true"></span>
@@ -310,7 +345,7 @@
   <div class="app-shell">
     <header class="topbar">
       <a class="brand full-lockup" href="./" onclick="showView('home'); return false;" aria-label="ARTECHMAN home">
-        <span class="brand-mark full-logo-mark"><img src="./artechman-logo.png" alt="ARTECHMAN — Prestige Electronic Solution"></span>
+        <span class="brand-mark full-logo-mark"><img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN — Prestige Electronic Solution"></span>
       </a>
       <div class="top-actions" id="guestActions">
         <button class="text-btn" onclick="openAuth('login')">Sign in</button>
@@ -394,7 +429,7 @@
   <div class="auth-overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
       <button class="auth-close" onclick="closeAuth()" aria-label="Close">×</button>
-      <div class="auth-brand"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png" alt="ARTECHMAN — Prestige Electronic Solution"></span></div>
+      <div class="auth-brand"><span class="brand-mark full-logo-mark"><img src="./artechman-logo.png?v=white-green-20261204" alt="ARTECHMAN — Prestige Electronic Solution"></span></div>
       <div id="authMain">
         <h2 class="auth-title" id="authTitle">Welcome back</h2><p class="auth-subtitle" id="authSubtitle">Sign in to manage your home service inquirys.</p>
         <div class="auth-tabs"><button class="auth-tab active" id="loginTab" onclick="setAuthMode('login')">Sign in</button><button class="auth-tab" id="registerTab" onclick="setAuthMode('register')">Create account</button></div>
