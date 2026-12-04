@@ -308,8 +308,8 @@
       </section>
 
       <section class="view" id="view-profile">
-        <div class="welcome-row"><div><div class="eyebrow">Account settings</div><h1>My profile</h1><p class="welcome-copy">Your contact information for service coordination.</p></div></div>
-        <section class="panel" style="max-width:760px"><div class="profile-summary"><div class="avatar" id="profileAvatar">A</div><div><h2 id="profileName">Guest</h2><p id="profileEmail">Not signed in</p></div></div><form id="profileForm" onsubmit="saveProfile(event)"><div class="form-grid"><div class="field"><label for="profileContact">Contact number</label><input id="profileContact" type="tel" maxlength="30"></div><div class="field"><label for="profileBirthDate">Birth date</label><input id="profileBirthDate" type="date"></div></div><div class="form-actions"><span class="field-hint">Email address is managed by your sign-in account.</span><button class="primary-btn" type="submit">Save changes</button></div></form><div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px"><button class="danger-btn" onclick="logout()">Sign out</button></div></section>
+        <div class="welcome-row"><div><div class="eyebrow">Account settings</div><h1>My profile</h1><p class="welcome-copy">Your contact information for service coordination.</p></div><button class="secondary-btn" type="button" onclick="showView('home')">← Back to Home</button></div>
+        <section class="panel" style="max-width:760px"><div class="profile-summary"><div class="avatar" id="profileAvatar">A</div><div><h2 id="profileName">Guest</h2><p id="profileEmail">Not signed in</p></div></div><form id="profileForm" onsubmit="saveProfile(event)"><div class="form-grid"><div class="field"><label for="profileContact">Contact number</label><input id="profileContact" type="tel" maxlength="30"></div><div class="field"><label for="profileBirthDate">Birth date</label><input id="profileBirthDate" type="date"></div></div><div class="form-actions"><span class="field-hint">Email address is managed by your sign-in account.</span><button class="primary-btn" type="submit">Save changes</button></div></form><div style="border-top:1px solid var(--line);margin-top:22px;padding-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="secondary-btn" type="button" onclick="openPasswordReset()">Change password · Email OTP</button><button class="danger-btn" onclick="logout()">Sign out</button></div></section>
       </section>
     </main>
 
@@ -332,7 +332,8 @@
         <form class="auth-form active" id="loginForm" onsubmit="login(event)">
           <div class="form-grid"><div class="field full"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="you@example.com"></div><div class="field full"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter your password"></div></div>
           <button class="primary-btn auth-submit" type="submit" id="loginSubmit">Sign in</button>
-          <p class="auth-foot">Your account is used to keep your service inquirys private.</p>
+          <div class="password-help-link"><button type="button" onclick="openPasswordReset()">Forgot password?</button></div>
+          <p class="auth-foot">Your account is used to keep your service inquiries private.</p>
         </form>
         <form class="auth-form" id="registerForm" onsubmit="beginRegistration(event)">
           <div class="form-grid">
@@ -354,10 +355,32 @@
       </div>
     </div>
   </div>
+  <div class="password-reset-overlay" id="passwordResetOverlay" role="dialog" aria-modal="true" aria-labelledby="passwordResetTitle">
+    <section class="password-reset-card">
+      <button class="auth-close" type="button" onclick="closePasswordReset()" aria-label="Close">×</button>
+      <div class="eyebrow">ARTECHMAN account security</div>
+      <h2 id="passwordResetTitle">Change or recover password</h2>
+      <p class="auth-subtitle">Verify your email with a one-time code before setting a new password.</p>
+      <form id="passwordOtpRequestForm" onsubmit="requestPasswordOtp(event)">
+        <div class="field"><label for="passwordResetEmail">ACCOUNT EMAIL</label><input id="passwordResetEmail" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
+        <button class="primary-btn auth-submit" id="passwordOtpSendBtn" type="submit">Send email OTP</button>
+      </form>
+      <form id="passwordOtpVerifyForm" onsubmit="completePasswordReset(event)" style="display:none">
+        <p class="password-reset-note">Enter the 6-digit code sent to <strong id="passwordResetEmailLabel"></strong>. The code expires in 10 minutes.</p>
+        <div class="field"><label for="passwordResetOtp">EMAIL OTP</label><input id="passwordResetOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="6-digit code" style="letter-spacing:5px;text-align:center"></div>
+        <div class="field"><label for="passwordResetNew">NEW PASSWORD</label><input id="passwordResetNew" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="At least 8 characters"></div>
+        <div class="field"><label for="passwordResetConfirm">CONFIRM NEW PASSWORD</label><input id="passwordResetConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required placeholder="Enter the new password again"></div>
+        <button class="primary-btn auth-submit" id="passwordOtpVerifyBtn" type="submit">Verify OTP and update password</button>
+        <button class="text-btn password-reset-back" type="button" onclick="backToPasswordOtpEmail()">← Change email address</button>
+      </form>
+      <p class="password-reset-status" id="passwordResetStatus" role="status" aria-live="polite"></p>
+    </section>
+  </div>
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
 
 
 <style>
+.password-help-link{display:flex;justify-content:flex-end;margin:10px 0 2px}.password-help-link button,.password-reset-back{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:800;padding:4px 0}.password-reset-overlay{position:fixed;inset:0;z-index:1200;background:rgba(12,30,28,.62);display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(5px)}.password-reset-overlay.show{display:flex}.password-reset-card{width:min(100%,470px);max-height:calc(100vh - 36px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 25px 80px rgba(0,0,0,.25);padding:28px;position:relative}.password-reset-card h2{font:800 22px/1.2 'Manrope',sans-serif;color:var(--ink);margin:0 36px 8px 0}.password-reset-card .auth-subtitle{margin:0 0 18px}.password-reset-note{padding:11px 13px;border-radius:10px;background:var(--green-pale);color:var(--green-dark);font-size:11px;line-height:1.5;margin:0 0 14px;overflow-wrap:anywhere}.password-reset-status{font-size:11px;line-height:1.5;color:var(--muted);margin-top:12px;min-height:16px}.password-reset-back{display:block;margin:12px auto 0}.password-reset-card .auth-submit{margin-top:6px}
 .inquiry-detail-overlay{position:fixed;inset:0;z-index:1000;background:rgba(10,27,24,.58);display:grid;place-items:center;padding:16px;overflow:auto}.inquiry-detail-card{position:relative;background:#fff;width:min(100%,720px);max-height:calc(100vh - 32px);overflow:auto;border-radius:20px;padding:26px;box-shadow:0 20px 70px rgba(0,0,0,.22)}.inquiry-detail-card>p{color:var(--muted);font-size:12px}.detail-block{border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:12px}.detail-block>b{font-size:12px}.detail-block p{font-size:12px;line-height:1.55;margin:8px 0}.detail-block small{color:var(--muted);font-size:10px}.detail-block textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.message-list{display:grid;gap:8px;margin:12px 0}.message-bubble{background:#f2f6f2;border-radius:11px;padding:10px;max-width:90%}.message-bubble.mine{margin-left:auto;background:#e7f3ed}.message-bubble small{display:block;margin-bottom:5px}.message-bubble p{white-space:pre-wrap}.detail-block .form-actions{margin-top:12px;display:flex;gap:8px;justify-content:flex-end}
 
 /* ARTECHMAN clean brand lockup: original charcoal chip emblem + stacked wordmark. */
@@ -470,6 +493,46 @@
     window.openAuth=function(mode='login'){if(currentUser)return;document.getElementById('authOverlay').classList.add('show');document.getElementById('authMain').style.display='block';document.getElementById('otpPanel').style.display='none';setAuthMode(mode);setTimeout(()=>document.getElementById(mode==='register'?'regName':'loginEmail').focus(),40);};
     window.closeAuth=function(){document.getElementById('authOverlay').classList.remove('show');};
     window.setAuthMode=function(mode){const reg=mode==='register';document.getElementById('loginTab').classList.toggle('active',!reg);document.getElementById('registerTab').classList.toggle('active',reg);document.getElementById('loginForm').classList.toggle('active',!reg);document.getElementById('registerForm').classList.toggle('active',reg);document.getElementById('authTitle').textContent=reg?'Create your account':'Welcome back';document.getElementById('authSubtitle').textContent=reg?'Create an account to send inquiries and track replies.':'Sign in to view your inquiries and messages.';};
+    let passwordResetEmailLocked=false;
+    window.openPasswordReset=function(){
+      const email=currentUser?.email||document.getElementById('loginEmail').value.trim().toLowerCase();
+      passwordResetEmailLocked=!!currentUser;
+      const emailInput=document.getElementById('passwordResetEmail');
+      emailInput.value=email;emailInput.readOnly=passwordResetEmailLocked;
+      document.getElementById('passwordOtpRequestForm').style.display='block';
+      document.getElementById('passwordOtpVerifyForm').style.display='none';
+      document.getElementById('passwordOtpRequestForm').reset();
+      emailInput.value=email;emailInput.readOnly=passwordResetEmailLocked;
+      document.getElementById('passwordResetStatus').textContent='';
+      document.getElementById('passwordResetOverlay').classList.add('show');
+      setTimeout(()=>emailInput.focus(),30);
+    };
+    window.closePasswordReset=function(){document.getElementById('passwordResetOverlay').classList.remove('show');document.getElementById('passwordOtpRequestForm').reset();document.getElementById('passwordOtpVerifyForm').reset();};
+    window.backToPasswordOtpEmail=function(){document.getElementById('passwordOtpVerifyForm').style.display='none';document.getElementById('passwordOtpRequestForm').style.display='block';document.getElementById('passwordResetStatus').textContent='';};
+    window.requestPasswordOtp=async function(event){
+      event.preventDefault();const button=document.getElementById('passwordOtpSendBtn');const email=document.getElementById('passwordResetEmail').value.trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){toast('Enter a valid email address.','error');return;}
+      if(currentUser&&email!==String(currentUser.email||'').toLowerCase()){toast('Use the email address connected to your signed-in account.','error');return;}
+      button.disabled=true;button.textContent='Sending…';
+      try{await AHUR.post('sendPasswordOtp',{email});document.getElementById('passwordResetEmailLabel').textContent=email;document.getElementById('passwordOtpRequestForm').style.display='none';document.getElementById('passwordOtpVerifyForm').style.display='block';document.getElementById('passwordResetStatus').textContent='If an account uses this email, a code has been sent. Check your inbox and spam folder.';document.getElementById('passwordResetOtp').focus();}
+      catch(error){document.getElementById('passwordResetStatus').textContent=error.message||'Could not send the email code.';}
+      finally{button.disabled=false;button.textContent='Send email OTP';}
+    };
+    window.completePasswordReset=async function(event){
+      event.preventDefault();const button=document.getElementById('passwordOtpVerifyBtn');const email=document.getElementById('passwordResetEmail').value.trim().toLowerCase();const otp=document.getElementById('passwordResetOtp').value.trim();const password=document.getElementById('passwordResetNew').value;const confirmPassword=document.getElementById('passwordResetConfirm').value;
+      if(!/^\d{6}$/.test(otp)){toast('Enter the 6-digit email code.','error');return;}
+      if(password.length<8||password.length>128){toast('Your new password must contain 8 to 128 characters.','error');return;}
+      if(password!==confirmPassword){toast('The new passwords do not match.','error');return;}
+      button.disabled=true;button.textContent='Verifying…';
+      try{
+        await AHUR.post('resetPasswordWithOtp',{email,otp,newPassword:password});
+        const wasSignedIn=!!currentUser;window.closePasswordReset();
+        if(wasSignedIn){stopCustomerLiveUpdates();await c().auth.signOut();currentUser=null;updateAuthUI();showView('home');}
+        else{const loginEmail=document.getElementById('loginEmail');if(loginEmail)loginEmail.value=email;if(!document.getElementById('authOverlay').classList.contains('show'))openAuth('login');setAuthMode('login');}
+        toast('Password updated. Please sign in with your new password.');
+      }catch(error){document.getElementById('passwordResetStatus').textContent=error.message||'Could not update the password.';}
+      finally{button.disabled=false;button.textContent='Verify OTP and update password';}
+    };
     async function loadProfile(user){
       const roles=await AHUR.getRoles(user.id);
       if(roles.includes('admin')){await c().auth.signOut();window.location.href=AHUR.config.adminPortalUrl||'/admin.html';return;}
@@ -574,6 +637,7 @@
     window.openInquiryAttachment=async function(path){try{const url=await AHUR.signedFileUrl(path,300);window.open(url,'_blank','noopener');}catch(e){toast(e.message||'Could not open attachment.','error');}};
     async function initialize(){try{requireLive();document.getElementById('yearNow').textContent=new Date().getFullYear();document.getElementById('preferredDate').min=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});document.getElementById('regBirthDate').max=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Manila'});await loadServices();const {data:{session}}=await c().auth.getSession();if(session?.user)await loadProfile(session.user);else updateAuthUI();c().auth.onAuthStateChange((event,sessionNow)=>{if(event==='SIGNED_OUT'||!sessionNow){stopCustomerLiveUpdates();currentUser=null;updateAuthUI();}});}catch(e){toast(e.message||'The customer portal could not connect.','error');}}
     document.getElementById('authOverlay').addEventListener('click',e=>{if(e.target.id==='authOverlay')closeAuth();});
+    document.getElementById('passwordResetOverlay').addEventListener('click',e=>{if(e.target.id==='passwordResetOverlay')closePasswordReset();});
     window.addEventListener('DOMContentLoaded',initialize); if(document.readyState!=='loading')initialize();
   })();
   </script>
